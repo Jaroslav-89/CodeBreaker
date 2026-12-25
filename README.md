@@ -9,6 +9,14 @@
 - До 10 попыток; победа при 4 быках.
 - Room, офлайн-игра, Yandex Mobile Ads Interstitial и AppMetrica.
 
+## Облачная сборка и проверки
+
+GitHub Actions workflow: [`.github/workflows/android-ci.yml`](.github/workflows/android-ci.yml).
+
+Автоматически запускается при push в `dev`/`master` и при открытии или обновлении PR с целевой веткой `dev`/`master`. Также доступен ручной запуск через GitHub Actions.
+
+Workflow использует JDK 17, Android SDK Platform 37, запускает Unit-тесты и собирает debug APK. Готовый APK доступен в разделе Artifacts соответствующего запуска GitHub Actions в течение 7 дней. Release-пакет и публикация в магазин этим workflow не выполняются.
+
 ## Git-стратегия
 - `master` — стабильная ветка релизов.
 - `dev` — интеграционная ветка разработки.

@@ -19,7 +19,7 @@
 ## Этап 0. Инициализация проекта
 
 Ветка: `feature/project-initialization`  
-PR: [#1 — документация проекта](https://github.com/Jaroslav-89/CodeBreaker/pull/1), целевая ветка `dev`.
+PR: [#1 — документация проекта](https://github.com/Jaroslav-89/CodeBreaker/pull/1), принят в `dev` 2026-12-26 методом squash.
 
 - [x] Изучен существующий Android Studio Compose scaffold.
 - [x] Подтверждён один Gradle-модуль `:app`.
@@ -32,11 +32,11 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 - [x] Добавлены правила непрерывности `docs/DEVELOPMENT_WORKFLOW.md`.
 - [x] Создана интеграционная ветка `dev` от `master`.
 - [x] PR #1 перенаправлен из `master` в `dev`.
-- [ ] Слить PR #1 в `dev`.
+- [x] Слить PR #1 в `dev`.
 - [ ] Определить окончательный уникальный `applicationId` до первой публикации.
 - [ ] Запустить исходную debug-сборку и зафиксировать фактический результат.
 - [ ] Проверить и зафиксировать совместимые версии Gradle/JDK/AGP/Kotlin/SDK.
-- [ ] Настроить GitHub Actions CI для PR в `dev` и `master`: debug-сборка и Unit-тесты.
+- [x] Настроить и проверить GitHub Actions CI для PR/push в `dev` и `master`: run #5 для PR #2 успешно выполнил Unit-тесты, debug-сборку и upload APK artifact.
 
 Критерий завершения: документация слита в `dev`; исходный проект проходит debug-сборку; идентификатор приложения и инструментальная конфигурация согласованы; CI проверяет последующие PR.
 

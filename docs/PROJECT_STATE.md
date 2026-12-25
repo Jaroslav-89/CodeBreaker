@@ -3,7 +3,7 @@
 > **Этот файл — основная точка передачи контекста между чатами.** В новом чате сначала сверить его с GitHub, затем читать связанные документы. Не полагаться на историю предыдущего чата, если она недоступна.
 
 **Последнее обновление:** 2026-12-26  
-**Состояние:** документация MVP подготовлена; PR #1 открыт; реализация игровой логики ещё не начата.
+**Состояние:** CI workflow настроен и успешно проверен на PR #2: unit-тесты и debug-сборка прошли, APK опубликован в GitHub Actions Artifacts; PR ожидает слияния в `dev`.
 
 ## 1. Краткое описание
 
@@ -22,59 +22,61 @@ MVP 1.0:
 ## 2. Где находится актуальная работа
 
 - Репозиторий: https://github.com/Jaroslav-89/CodeBreaker
-- Настройка GitHub Default branch пока остаётся `master`; несмотря на это, все рабочие PR явно направляются в `dev`. Если позже изменить Default branch на `dev`, сначала проверить настройки и удобство релизного процесса.
+- GitHub Default branch пока остаётся `master`; рабочие PR явно направляются в `dev`.
 - `master` — стабильная ветка релизов.
-- `dev` — интеграционная ветка текущей разработки, создана от `master`.
-- `feature/*` и `fix/*` создаются от актуальной `dev` и вливаются обратно в `dev` через PR.
+- `dev` — интеграционная ветка текущей разработки.
+- `feature/*` и `fix/*` создаются от актуальной `dev` и вливаются обратно через PR.
 - `release/*` создаётся от проверенной `dev`; PR направляется в `master`.
-- Текущая рабочая ветка: `feature/project-initialization`.
-- Текущий PR: https://github.com/Jaroslav-89/CodeBreaker/pull/1 (целевая ветка `dev`).
-- PR #1 открыт; его состояние и mergeability перепроверять в GitHub перед слиянием.
-- Последний HEAD feature-ветки на момент обновления стратегии: `a17dbe3e8e640c650ec4a16b575fd093ec368fd3`. После нового коммита SHA устаревает; всегда получать актуальный HEAD из GitHub.
-- `dev` создана от `master` на commit `2763e1187be9e6b38bed1b94a70c503dbaf2ac72`; PR #1 пока содержит документацию, не слитую в `dev`.
+- PR #1 — [docs: initialize Code Breaker project documentation](https://github.com/Jaroslav-89/CodeBreaker/pull/1) — принят в `dev` 2026-12-26 методом squash.
+- Merge commit PR #1: `12b4575eae95d4accc65bb26a289c66db7db6cfe`.
+- Текущая рабочая ветка: `feature/github-actions-ci`, создана от обновлённой `dev`.
+- Ветка содержит `.github/workflows/android-ci.yml`: запуск на push в `dev`/`master`, PR в эти ветки и вручную; JDK 17; Android SDK Platform 37; Unit-тесты; debug APK artifact.
+- PR #2 — [ci: add cloud Android build and unit tests](https://github.com/Jaroslav-89/CodeBreaker/pull/2) — направлен в `dev`, ожидает слияния.
+- GitHub Actions run #5 успешно завершился для PR #2: [результат](https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51863233161); `:app:testDebugUnitTest`, `:app:assembleDebug` и upload artifact — success.
+- Первый успешный облачный прогон CI: run #5 для PR #2; Unit-тесты, debug-сборка и загрузка APK завершились успешно.
+- Исходная debug-сборка локально разработчиком пока не запускалась.
+- Не полагаться на SHA из старых сообщений: всегда получать актуальный HEAD непосредственно из GitHub.
 
 Перед продолжением обязательно повторно проверить:
-1. Не был ли PR #1 уже слит или закрыт.
-2. Не появились ли новые commits в `master` или рабочей ветке.
-3. Какова текущая default branch.
+1. Актуальные HEAD веток `dev`, `master` и текущей feature-ветки.
+2. Состояние PR и все CI checks.
+3. Текущую default branch.
 4. Нет ли новых незавершённых PR/изменений.
-
-Не считать SHA выше текущими, если GitHub уже показывает более новые commits.
-
 ## 3. Что уже выполнено и проверено
 
 ### Репозиторий и исходный шаблон
 - [x] Репозиторий создан и доступен: `Jaroslav-89/CodeBreaker`.
-- [x] Подтверждены права администратора и push у подключённого GitHub-подключения.
+- [x] Подтверждены административные права и возможность push через подключённое GitHub-подключение.
 - [x] Исследовано содержимое исходного Android Studio Compose-шаблона.
 - [x] Подтверждён один Gradle-модуль `:app`.
 - [x] Обнаружены Gradle Kotlin DSL и Version Catalog `gradle/libs.versions.toml`.
 - [x] Создана интеграционная ветка `dev` от `master`.
-- [x] PR #1 перенаправлен из `master` в `dev`.
+- [x] PR #1 с документацией принят в `dev`; изменения слиты одним squash-коммитом.
 
 ### Документация
 - [x] `README.md` — описание игры, MVP, архитектурные принципы и навигация по документации.
 - [x] `docs/TECHNICAL_SPEC.md` — правила, ежедневный генератор, режимы, экраны, Room, реклама, аналитика и критерии приёмки.
 - [x] `docs/ARCHITECTURE.md` — слои, зависимости, целевые пакеты, модели, UseCase и тестирование.
 - [x] `docs/ROADMAP.md` — этапы разработки с чек-листами.
-- [x] Настоящий файл `docs/PROJECT_STATE.md` — точка передачи контекста.
-- [x] `docs/DEVELOPMENT_WORKFLOW.md` — правила обновления проекта и работы в новых чатах.
-- [x] Изменения отправлены в `feature/project-initialization`.
-- [x] Pull Request #1 создан и проверен на GitHub.
+- [x] `docs/PROJECT_STATE.md` — точка передачи контекста.
+- [x] `docs/DEVELOPMENT_WORKFLOW.md` — правила ветвления и непрерывности проекта.
 
+### Облачная сборка
+- [x] Создан workflow `.github/workflows/android-ci.yml` в `feature/github-actions-ci`.
+- [x] Выбрана JDK 17: это минимальная версия JDK для Android Gradle Plugin 9.4.
+- [x] Workflow устанавливает Android SDK Platform 37.0 (`platforms;android-37.0`) и Build Tools 36.0.0, запускает `:app:testDebugUnitTest` и `:app:assembleDebug`, затем публикует debug APK как артефакт на 7 дней.
+- [x] Исправлены проблемы первых прогонов (`platforms;android-37.0` вместо `android-37` и `chmod +x gradlew`); итоговый CI run #5 завершился успешно.
 ## 4. Что ещё НЕ сделано
 
-- [ ] PR #1 ещё не слит в `dev`.
-- [ ] Не запускалась исходная Android debug-сборка.
-- [ ] Не проверена совместимость текущих Gradle/JDK/AGP/Kotlin/SDK на локальной машине.
+- [x] Успешный запуск GitHub Actions CI для PR в `dev`: run #5 завершился success, включая unit-тесты, debug APK и публикацию artifact.
+- [ ] Не запускалась исходная Android debug-сборка локально.
 - [ ] Не выбран окончательный уникальный `applicationId`.
 - [ ] Не реализованы Domain-модели и игровой движок.
 - [ ] Не реализованы Room/DataStore и репозитории.
 - [ ] Не реализованы игровые Compose-экраны.
 - [ ] Не подключены Yandex Mobile Ads и AppMetrica.
 
-Не утверждать, что проект собирается, пока сборка фактически не запущена и результат не записан.
-
+Не утверждать, что CI, сборка или тесты прошли, пока GitHub Actions не вернул успешный результат. Не утверждать, что приложение проверено на устройстве, пока такой проверки не было.
 ## 5. Исходная конфигурация Android-шаблона
 
 По файлам репозитория до реализации:
@@ -111,18 +113,14 @@ MVP 1.0:
 
 ## 7. Текущий следующий шаг
 
-**Продолжить этап 0 — инициализация проекта:**
-
-1. Проверить актуальное состояние PR #1 и его целевую ветку `dev`; выполнить review diff.
-2. После слияния PR #1 в `dev` обновить этот файл, указать merge commit и проверить, что `dev` содержит документацию.
-3. Проверить исходную конфигурацию Android Studio локальной сборкой `./gradlew :app:assembleDebug` (Windows: `gradlew.bat :app:assembleDebug`).
-4. Зафиксировать точный результат сборки и ошибки, если они есть.
-5. До первой публикации согласовать окончательный `applicationId`. Не менять его наугад.
-6. Настроить GitHub Actions CI для PR в `dev` и `master`.
-7. После закрытия этапа 0 создать `feature/game-engine` от актуальной `dev`.
+1. Создать PR из `feature/github-actions-ci` в `dev` и проверить, что GitHub Actions запускает workflow.
+2. Если облачная сборка или тесты упадут, исправить причину в этой же feature-ветке и дождаться зелёного прогона.
+3. После проверки CI и согласованного слияния принять PR в `dev`.
+4. При возможности отдельно запустить локально `./gradlew :app:assembleDebug` (Windows: `gradlew.bat :app:assembleDebug`) и записать результат.
+5. До первой публикации согласовать окончательный `applicationId`.
+6. После закрытия этапа 0 создать `feature/game-engine` от актуальной `dev`.
 
 **Не начинать Room, UI и рекламную интеграцию до завершения и тестирования Domain-движка.**
-
 ## 8. Как обновлять этот файл после каждой задачи
 
 В конце каждой задачи:
@@ -143,23 +141,35 @@ MVP 1.0:
 
 Локальные Gradle-сборки и запуск эмулятора требуют включённого компьютера. После настройки GitHub Actions сборка и тесты на GitHub выполняются в облачной инфраструктуре на события push/PR и не требуют включённого компьютера разработчика.
 
-## 10. Последние изменения документации
+## 10. Последние изменения
 
-- Организована передача контекста между чатами через этот файл и `docs/DEVELOPMENT_WORKFLOW.md`.
-- В `docs/ROADMAP.md` добавлены статусы и чек-листы.
-- Введена схема `master` / `dev` / `feature/*` / `fix/*` / `release/*`.
-- Создана ветка `dev` от `master`.
-- PR #1 перенаправлен в `dev`.
-- В `ROADMAP.md` добавлена задача настройки GitHub Actions CI для PR в `dev` и `master`.
+- 2026-12-26: PR #1 с базовой документацией принят в `dev` через squash; merge commit `12b4575eae95d4accc65bb26a289c66db7db6cfe`.
+- Создана feature-ветка `feature/github-actions-ci` от обновлённой `dev`.
+- Добавлен `.github/workflows/android-ci.yml` для облачной Android debug-сборки и Unit-тестов на PR/push в `dev` и `master`.
+- Workflow сохраняет собранный debug APK в артефактах GitHub Actions на 7 дней.
+- JDK 17 выбрана на основании требований AGP 9.4; установленная проектом связка Gradle 9.6.0 / AGP 9.4.1 / compileSdk 37 сохранена без изменений.
+- Первые прогоны выявили неверный SDK package id и отсутствие executable-флага у wrapper; исправлено на `platforms;android-37.0` и `chmod +x gradlew`.
+- Итоговый run #5 для PR #2 успешно выполнил `:app:testDebugUnitTest` и `:app:assembleDebug`, загрузил artifact `codebreaker-debug-apk` (11 285 155 bytes), срок хранения до 2027-01-01. [Лог запуска](https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51863233161).
 
-## 11. Последние изменения документации
+## 11. Текущий CI workflow
 
-- Организована передача контекста между чатами через этот файл и `docs/DEVELOPMENT_WORKFLOW.md`.
-- В `docs/ROADMAP.md` добавлены статусы и чек-листы; выполненными отмечаются только проверенные действия.
-- README содержит обязательную инструкцию начинать новую сессию с чтения состояния и правил разработки.
-- При просмотре PR #1 автоматическое ревью обнаружило ошибку в примере: для секрета `5831` и попытки `1234` правильный ответ — 1 бык и 1 корова. Исправлено в `docs/TECHNICAL_SPEC.md`.
-- PR #1 остаётся открытым; перед дальнейшими изменениями проверить его актуальный статус и ревью.
+Файл: `.github/workflows/android-ci.yml`.
 
+События запуска:
+- push в `dev` и `master`;
+- pull request с целевой веткой `dev` или `master`;
+- ручной запуск через GitHub Actions.
+
+Проверки:
+- JDK 17 (Temurin);
+- Android SDK Platform 37.0 (`platforms;android-37.0`) и Build Tools 36.0.0;
+- `./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug`;
+- перед сборкой выполняется `chmod +x gradlew`, так как Git-режим wrapper в исходном шаблоне не содержит executable-флаг;
+- загрузка `app/build/outputs/apk/debug/app-debug.apk` как artifact `codebreaker-debug-apk` на 7 дней.
+
+Workflow только собирает и тестирует debug-вариант. Он не подписывает release-пакет, не публикует приложение и не использует секреты/production credentials.
+
+Первый успешный прогон: run #5 (2026-12-26); commit `71b74c38772394f8ea5330a65a45ab7a6f5d5438`.
 ## 12. Стартовый запрос для нового чата
 
 Скопировать в новый чат:
