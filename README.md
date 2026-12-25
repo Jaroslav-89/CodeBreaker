@@ -11,7 +11,7 @@
 
 ## Текущий статус разработки
 
-Этап 1 — игровой Domain-движок — слит в `dev` через PR #4 и прошёл CI. Этап 2 — локальное хранение на Room — реализуется в `feature/local-persistence`; PR с Room, транзакциями и repository-тестами будет открыт после проверки изменений. Актуальный статус — в [PROJECT_STATE.md](docs/PROJECT_STATE.md) и [ROADMAP.md](docs/ROADMAP.md).
+Этап 1 — игровой Domain-движок — слит в `dev` через PR #4 и прошёл CI. Этап 2 — локальное хранение на Room — реализуется в `feature/local-persistence`; PR #5 с Room, транзакциями и repository-тестами создан для проверки изменений. Актуальный статус — в [PROJECT_STATE.md](docs/PROJECT_STATE.md) и [ROADMAP.md](docs/ROADMAP.md).
 
 ## Облачная сборка и проверки
 
