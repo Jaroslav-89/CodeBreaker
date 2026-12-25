@@ -36,7 +36,7 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 - [ ] Определить окончательный уникальный `applicationId` до первой публикации.
 - [ ] Запустить исходную debug-сборку и зафиксировать фактический результат.
 - [ ] Проверить и зафиксировать совместимые версии Gradle/JDK/AGP/Kotlin/SDK.
-- [~] Добавить GitHub Actions CI для PR/push в `dev` и `master`: workflow создан в `feature/github-actions-ci`; первые запуски выявили неверный SDK package id и отсутствие executable-флага у wrapper; исправлено на `platforms;android-37.0` и добавлен `chmod +x gradlew`; дождаться успешного повтора.
+- [x] Настроить и проверить GitHub Actions CI для PR/push в `dev` и `master`: run #5 для PR #2 успешно выполнил Unit-тесты, debug-сборку и upload APK artifact.
 
 Критерий завершения: документация слита в `dev`; исходный проект проходит debug-сборку; идентификатор приложения и инструментальная конфигурация согласованы; CI проверяет последующие PR.
 
