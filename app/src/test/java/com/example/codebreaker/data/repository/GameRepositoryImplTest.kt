@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.codebreaker.data.local.database.AppDatabase
-import com.example.codebreaker.data.local.entity.GuessEntity
 import com.example.codebreaker.domain.engine.DailyCodeGenerator
 import com.example.codebreaker.domain.engine.SubmitGuessCalculator
 import com.example.codebreaker.domain.engine.TrainingCodeGenerator
@@ -143,17 +142,16 @@ class GameRepositoryImplTest {
     }
 
     @Test
-    fun duplicateAttemptConflictRollsBackSessionUpdate() = runBlocking {
+    fun failedSessionUpdateRollsBackInsertedGuess() = runBlocking {
         val session = StartTrainingGameUseCase(repository, TrainingCodeGenerator())(1_000L)
-        database.guessDao().insert(
-            GuessEntity(
-                sessionId = session.id,
-                attemptNumber = 1,
-                guessCode = "0123",
-                bulls = 0,
-                cows = 0,
-                createdAtEpochMs = 1_500L,
-            )
+        database.openHelper.writableDatabase.execSQL(
+            """
+            CREATE TRIGGER fail_game_session_update
+            BEFORE UPDATE ON game_sessions
+            BEGIN
+                SELECT RAISE(ABORT, 'Simulated session update failure');
+            END
+            """.trimIndent()
         )
 
         try {
@@ -162,15 +160,13 @@ class GameRepositoryImplTest {
                 guessCode = session.secretCode,
                 submittedAtEpochMs = 2_000L,
             )
-            fail("A duplicate attempt number must abort the Room transaction.")
+            fail("A failed session update must roll back the inserted guess.")
         } catch (_: android.database.sqlite.SQLiteConstraintException) {
-            // Expected: the unique attempt index aborts the transaction.
+            // Expected: Room rolls back the transaction when the second write fails.
         }
 
         assertEquals(0, repository.getSession(session.id)?.attemptsCount)
-        val storedGuesses = repository.getGuesses(session.id)
-        assertEquals(1, storedGuesses.size)
-        assertEquals("0123", storedGuesses.single().guessCode)
+        assertTrue(repository.getGuesses(session.id).isEmpty())
     }
 
     @Test
