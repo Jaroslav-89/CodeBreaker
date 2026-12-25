@@ -287,6 +287,16 @@ UseCase-границы: `StartDailyGameUseCase`, `StartTrainingGameUseCase`, `Ge
 
 Проверки этой реализации пока ожидают CI PR Stage 2; не считать её принятой до успешной сборки и repository-тестов.
 
-## 12. Принцип реализации
+
+## 12. Командование ходом и время
+
+- `SubmitGuessCalculator` — чистая Domain-логика: проверяет guess, рассчитывает быков/коров и новый статус сессии; не зависит от Repository или Room.
+- `SubmitGuessUseCase` — application UseCase: берёт время через внедрённый `Clock` и передаёт `sessionId` и guess в контракт `GameRepository`.
+- `GameRepositoryImpl` в одной транзакции читает сохранённую сессию, вызывает calculator, вставляет Guess, обновляет GameSession и возвращает назначенный Room ID.
+- `StartDailyGameUseCase()` получает instant из Clock и определяет календарную дату через `ZoneId.of("Europe/Moscow")`; перегрузка с явными датой и timestamp оставлена для детерминированных тестов.
+- `StartTrainingGameUseCase()` также использует Clock, а версия с явным timestamp предназначена для тестов.
+- `CodeBreakerApplication` запускает Koin с объединёнными `databaseModule`, `domainModule` и `repositoryModule`.
+
+## 13. Принцип реализации
 
 Не создавать весь список файлов авансом. Реализовывать вертикальными небольшими этапами: тестируемый domain → data/persistence → UI → SDK. Каждая feature-ветка должна иметь ограниченный объём и понятные критерии приёмки.
