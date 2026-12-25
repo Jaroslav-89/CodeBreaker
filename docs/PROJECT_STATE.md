@@ -3,7 +3,7 @@
 > Основная точка передачи контекста между чатами. В начале новой сессии сверять этот файл с фактическим состоянием GitHub.
 
 **Последнее обновление:** 2026-12-26  
-**Состояние:** Этап 1 — Domain-движок — завершён и слит в `dev`. Этап 2 — локальное хранение — реализуется в `feature/local-persistence`; исходники Room/Repository и тесты добавлены, PR ещё не открыт, CI новой ветки ещё не запускался.
+**Состояние:** Этап 1 — Domain-движок — завершён и слит в `dev`. Этап 2 — локальное хранение — реализуется в `feature/local-persistence`; PR #5 открыт в `dev`, CI run #21 выполняется.
 
 ## 1. Продукт и MVP
 
@@ -33,7 +33,7 @@ Code Breaker — Android-игра «Быки и коровы» с киберпа
 - PR #2 — [GitHub Actions CI](https://github.com/Jaroslav-89/CodeBreaker/pull/2) — merged.
 - PR #3 — [фиксация состояния CI](https://github.com/Jaroslav-89/CodeBreaker/pull/3) — merged.
 - PR #4 — [Domain game engine](https://github.com/Jaroslav-89/CodeBreaker/pull/4) — merged в `dev` 2026-12-26, squash commit `3f80608f0421bdad8f1da29c37279cc5565a2c19`.
-- PR #5 для Stage 2 ещё не открыт.
+- PR #5 — [Room persistence и GameRepository](https://github.com/Jaroslav-89/CodeBreaker/pull/5) — открыт, base `dev`, head `feature/local-persistence`.
 
 Перед каждым следующим этапом повторно проверять refs, PR и CI; указанные SHA — снимок состояния.
 
@@ -71,9 +71,9 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 
 **Ветка:** `feature/local-persistence`.  
 **Основа:** актуальный `dev`, commit `3f80608f0421bdad8f1da29c37279cc5565a2c19`.  
-**Последний известный commit ветки:** `3a02de121baae04c76814fa04c93e5f9a8bd0d59`.  
-**PR:** ещё не открыт.  
-**CI:** новая ветка ещё не проверена; изменения пока имеют статус написано/ожидает CI, а не проверено.
+**Последний известный code/config commit ветки:** `c09c30a0cecac1a6bcf6e326112227c333e37e56`; после него открыт PR #5.  
+**PR:** [#5](https://github.com/Jaroslav-89/CodeBreaker/pull/5), открыт в `dev`.  
+**CI:** run #21 на head `c09c30a...` выполняется; код и тесты пока не отмечены как проверенные.
 
 Добавлено в ветку:
 - Room 2.8.5 + Room Gradle Plugin для воспроизводимого экспорта схем, KSP 2.3.16, Koin Android 4.1.1; Robolectric 4.17 для тестов Room на JVM.
@@ -118,11 +118,10 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 
 ## 8. Следующие действия
 
-1. Создать PR из `feature/local-persistence` в `dev`.
-2. Выполнить run CI для актуального PR head; исправить compile/runtime/test ошибки.
-3. Проверить и сохранить Room schema JSON, если KSP его генерирует.
-4. После успешного CI слить PR #5 в `dev` и проверить post-merge CI.
-5. Создать `feature/gameplay-ui` от нового `dev` и приступить к Этапу 3.
+1. Дождаться CI run #21 для PR #5 и исправить все compile/runtime/test ошибки.
+2. Проверить и сохранить Room schema JSON из artifact `codebreaker-debug-apk`.
+3. После успешного CI и проверки schema слить PR #5 в `dev` и проверить post-merge CI.
+4. Создать `feature/gameplay-ui` от нового `dev` и приступить к Этапу 3.
 
 ## 9. Работа при выключенном компьютере
 

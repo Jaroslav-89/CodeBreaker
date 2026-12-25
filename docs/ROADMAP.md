@@ -55,7 +55,7 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 
 ## Этап 2. Локальное хранение
 
-Ветка: `feature/local-persistence`, создана от актуального `dev` после merge PR #4. PR пока не открыт; новая Room-реализация ожидает CI.
+Ветка: `feature/local-persistence`, создана от актуального `dev` после merge PR #4. PR: [#5 — Room persistence и GameRepository](https://github.com/Jaroslav-89/CodeBreaker/pull/5), открыт; CI run #21 выполняется.
 - [~] Добавлены Room entities, DAO и AppDatabase (ожидают CI).
 - [~] Добавлены Domain-контракт GameRepository и Room-реализация GameRepositoryImpl (ожидают CI).
 - [~] Guess и GameSession сохраняются одной Room-транзакцией через withTransaction (ожидает CI).
