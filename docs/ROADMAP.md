@@ -34,22 +34,22 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 - [x] PR #1 перенаправлен из `master` в `dev`.
 - [x] Слить PR #1 в `dev`.
 - [ ] Определить окончательный уникальный `applicationId` до первой публикации.
-- [ ] Запустить исходную debug-сборку и зафиксировать фактический результат.
-- [ ] Проверить и зафиксировать совместимые версии Gradle/JDK/AGP/Kotlin/SDK.
+- [x] Проверена исходная debug-сборка и Unit-тесты в GitHub Actions: PR #2 run #5 и push в `dev` run #11 — success.
+- [x] Текущая связка Gradle/JDK/AGP/Kotlin/Android SDK подтверждена успешной облачной debug-сборкой; требования RuStore проверяются перед релизом.
 - [x] Настроить и проверить GitHub Actions CI для PR/push в `dev` и `master`: run #5 для PR #2 успешно выполнил Unit-тесты, debug-сборку и upload APK artifact.
 
 Критерий завершения: документация слита в `dev`; исходный проект проходит debug-сборку; идентификатор приложения и инструментальная конфигурация согласованы; CI проверяет последующие PR.
 
 ## Этап 1. Игровой движок
 
-Планируемая ветка: `feature/game-engine` (создать от актуальной `dev`).
-- [ ] Добавить Domain-модели GameMode, GameStatus, GameSession, Guess и GuessFeedback.
-- [ ] Реализовать CodeEvaluator.
-- [ ] Реализовать генератор тренировочных кодов на SecureRandom.
-- [ ] Реализовать детерминированный DailyCodeGenerator с версией алгоритма.
-- [ ] Добавить golden-тесты ежедневного генератора.
-- [ ] Реализовать правила 10 попыток, победы и поражения в UseCase.
-- [ ] Покрыть основные сценарии Unit-тестами.
+Ветка: `feature/game-engine`, создана от актуальной `dev`. PR: [#4 — core game engine](https://github.com/Jaroslav-89/CodeBreaker/pull/4), открыт.
+- [x] Добавлены Domain-модели GameMode, GameStatus, GameSession, Guess и GuessFeedback; проверены CI run #13.
+- [x] Реализованы CodeValidator и CodeEvaluator; проверены CI run #13.
+- [x] Реализован TrainingCodeGenerator на SecureRandom + Fisher–Yates; проверен CI run #13.
+- [x] Реализован DailyCodeGenerator v1 на SHA-256 + xorshift32 + Fisher–Yates; проверен CI run #13.
+- [~] Golden-тесты для нескольких дат прошли в CI run #13; добавлен отдельный тест `2026-01-15 → 0521` для сохранения ведущего нуля, ожидает актуального PR CI на последнем коммите ветки.
+- [x] SubmitGuessUseCase обрабатывает 10 попыток, победу на 4 быках, поражение и запрет ходов после завершения; проверен CI run #13.
+- [x] Unit-тесты evaluator, генераторов и переходов состояния партии прошли в CI run #13; дополнительный тест ведущего нуля ожидает проверки на последнем HEAD PR.
 
 Критерий завершения: тесты игровой логики проходят; Domain не зависит от Android UI, Room или SDK.
 

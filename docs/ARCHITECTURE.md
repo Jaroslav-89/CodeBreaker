@@ -164,11 +164,15 @@ Room / DataStore
 
 ### Движки
 
-`CodeEvaluator` — чистая функция расчёта результата. Валидирует входные предпосылки, не знает о БД или UI.
+В Domain-слое реализованы чистые компоненты:
 
-`TrainingCodeGenerator` — создаёт случайные коды с помощью `SecureRandom`.
+- `CodeValidator` — проверяет длину, ASCII-цифры и уникальность; ведущий ноль разрешён.
+- `CodeEvaluator` — рассчитывает количество быков и коров.
+- `TrainingCodeGenerator` — случайная перестановка цифр через `SecureRandom` и Fisher–Yates.
+- `DailyCodeGenerator` — детерминированная версия v1 на SHA-256, big-endian seed, xorshift32 и Fisher–Yates.
+- `SubmitGuessUseCase` — применяет попытку к доменной сессии и определяет её следующее состояние.
 
-`DailyCodeGenerator` — детерминированная генерация по дате и версии. Алгоритм подробно описан в TECHNICAL_SPEC.md и закрепляется golden-тестами.
+Для нулевого состояния DailyCodeGenerator v1 использует контрактную константу `0x6D2B79F5`. Golden-векторы зафиксированы в TECHNICAL_SPEC.md и тесте `DailyCodeGeneratorTest`.
 
 ### Основные UseCase
 
@@ -176,21 +180,19 @@ Room / DataStore
 |---|---|
 | StartDailyGameUseCase | Найти существующую партию дня или создать её |
 | StartTrainingGameUseCase | Создать тренировочную партию |
-| SubmitGuessUseCase | Проверить и атомарно сохранить попытку |
+| SubmitGuessUseCase | Проверить попытку и вернуть новый доменный state; repository сохраняет результат транзакцией |
 | GetActiveGameUseCase | Получить незавершённую сессию |
 | ExpirePreviousDailyGameUseCase | Перевести старую незавершённую DAILY-сессию в EXPIRED |
 | GetGameStatsUseCase | Рассчитать статистику |
 | ObserveHomeStateUseCase | Предоставить данные главного экрана |
 
-`SubmitGuessUseCase`:
-1. Получает активную сессию.
-2. Проверяет её статус.
-3. Проверяет длину и уникальность цифр.
-4. Проверяет, что попыток меньше 10.
-5. Вычисляет обратную связь через CodeEvaluator.
-6. Определяет WON, LOST или IN_PROGRESS.
-7. Сохраняет Guess и обновлённую GameSession в одной транзакции.
-8. Возвращает актуальное состояние.
+На текущем этапе `SubmitGuessUseCase` принимает `GameSession`, строку попытки и timestamp:
+1. Проверяет, что сессия находится в `IN_PROGRESS` и лимит попыток не исчерпан.
+2. Валидирует секрет и попытку, вычисляет обратную связь через `CodeEvaluator`.
+3. Формирует `Guess` с номером попытки и результатом.
+4. Возвращает обновлённую `GameSession`: 4 быка дают `WON`, десятая неудачная попытка — `LOST`, иначе статус остаётся `IN_PROGRESS`.
+
+На этапе локального хранения repository должен сохранять `Guess` и обновлённую `GameSession` одной Room-транзакцией. Повторные запросы и защита от дублирования на уровне хранения относятся к тому этапу.
 
 ## 6. Presentation и состояние UI
 
