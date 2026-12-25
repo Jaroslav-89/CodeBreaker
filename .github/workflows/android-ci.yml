@@ -43,6 +43,9 @@ jobs:
           yes | sdkmanager --licenses >/dev/null
           sdkmanager --install "platforms;android-37.0" "build-tools;36.0.0"
 
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
       - name: Run unit tests and assemble debug APK
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug
 
