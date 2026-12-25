@@ -3,7 +3,7 @@
 > Основная точка передачи контекста между чатами. В начале новой сессии сверять этот файл с фактическим состоянием GitHub.
 
 **Последнее обновление:** 2026-12-26  
-**Состояние:** Этап 1 — Domain-движок — завершён и слит в `dev`. Этап 2 — локальное хранение — реализуется в `feature/local-persistence`; PR #5 открыт в `dev`, CI run #21 выполняется.
+**Состояние:** Этап 1 — Domain-движок — завершён и слит в `dev`. Этап 2 — локальное хранение — реализуется в `feature/local-persistence`; PR #5 открыт в `dev`, CI run #24 завершился failure из-за отсутствующего `operator` у timestamp-overload SubmitGuessUseCase; исправление добавлено в commit `d881fbdaa1cb487178538264e5d838ba8ecac17b`, а дополнительный тест отката Room-транзакции — в `dcd31d75750168e5698ee8427fb2ace3e50346d7`. Повторный CI ожидается.
 
 ## 1. Продукт и MVP
 
@@ -73,7 +73,7 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 **Основа:** актуальный `dev`, commit `3f80608f0421bdad8f1da29c37279cc5565a2c19`.  
 **Последний известный code/config commit ветки:** `c09c30a0cecac1a6bcf6e326112227c333e37e56`; после него открыт PR #5.  
 **PR:** [#5](https://github.com/Jaroslav-89/CodeBreaker/pull/5), открыт в `dev`.  
-**CI:** run #21 на head `c09c30a...` выполняется; код и тесты пока не отмечены как проверенные.
+**CI:** run #24 на head `15cdeaa...` завершился failure из-за отсутствующего `operator` у timestamp-overload SubmitGuessUseCase. Исправление и транзакционный rollback-тест добавлены в commits `d881fb...` и `dcd31d...`; актуальная проверка ожидается.
 
 Добавлено в ветку:
 - Room 2.8.5 + Room Gradle Plugin для воспроизводимого экспорта схем, KSP 2.3.16, Koin Android 4.1.1; Robolectric 4.17 для тестов Room на JVM.
@@ -83,8 +83,8 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 - Domain GameRepository и GameStats.
 - GameRepositoryImpl: get/create/resume, атомарное сохранение Guess + GameSession с Room.withTransaction, завершение старых ежедневных сессий.
 - StartDailyGameUseCase, StartTrainingGameUseCase, GetActiveGameUseCase, ExpirePreviousDailyGameUseCase, GetGameStatsUseCase.
-- Koin-модули Domain/Database/Repository.
-- Robolectric-тесты repository: ежедневное восстановление, возобновление тренировки, сохранение попытки и сессии, EXPIRED, статистика, порядок попыток.
+- Koin-модули Domain/Database/Repository; `CodeBreakerApplication` запускает `appModules`.
+- Robolectric-тесты repository: ежедневное восстановление, дата `Europe/Moscow`, возобновление тренировки, транзакционное сохранение и rollback при конфликте уникального номера попытки, EXPIRED, статистика, порядок попыток и reopen базы.
 
 Архитектурные ограничения:
 - Room и Android-типы остаются только в data.
