@@ -26,6 +26,11 @@ class DailyCodeGeneratorTest {
     }
 
     @Test
+    fun `preserves a leading zero in a daily code`() {
+        assertEquals("0521", generator.generate(LocalDate.parse("2026-01-15")))
+    }
+
+    @Test
     fun `same date and version always produce the same code`() {
         val date = LocalDate.parse("2025-03-08")
 
