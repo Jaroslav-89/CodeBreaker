@@ -22,7 +22,7 @@ class SubmitGuessUseCase(
     )
 
     /** Explicit timestamp overload for deterministic tests. */
-    suspend fun invoke(
+    suspend operator fun invoke(
         sessionId: String,
         guessCode: String,
         submittedAtEpochMs: Long,
