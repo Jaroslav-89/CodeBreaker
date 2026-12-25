@@ -3,7 +3,7 @@
 > Основная точка передачи контекста между чатами. В начале новой сессии сверять этот файл с фактическим состоянием GitHub.
 
 **Последнее обновление:** 2026-12-26  
-**Состояние:** документация и GitHub Actions CI интегрированы в `dev`; выполняется Этап 1 — Domain-движок и Unit-тесты в `feature/game-engine`, PR #4 открыт, CI run #12 выполняется.
+**Состояние:** документация и GitHub Actions CI интегрированы в `dev`; выполняется Этап 1 — Domain-движок и Unit-тесты в `feature/game-engine`, PR #4 открыт; CI run #13 завершился success, включая Unit-тесты, debug APK и upload artifact.
 
 ## 1. Продукт и MVP
 
@@ -56,7 +56,7 @@ Code Breaker — Android-игра «Быки и коровы» с киберпа
 **Ветка:** `feature/game-engine`  
 **PR:** [#4](https://github.com/Jaroslav-89/CodeBreaker/pull/4)  
 **Последний известный commit:** `f5a4678e9e9cd843841065dc0d069747e91b29c6`  
-**CI:** run #12 запущен для PR #4; на момент обновления документа выполняется.
+**CI:** run #13 для актуального head commit завершился success: https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51864792871
 
 В PR добавлены:
 - Domain-модели GameMode, GameStatus, GameSession, Guess и GuessFeedback.
@@ -104,7 +104,7 @@ SubmitGuessUseCase пока преобразует доменное состоя
 
 ## 7. Что остаётся
 
-- [~] Этап 1 — Domain-движок и Unit-тесты; PR #4 ожидает CI.
+- [x] Этап 1 — Domain-движок и Unit-тесты реализованы и проверены CI; PR #4 готов к слиянию в dev.
 - [ ] Этап 2 — Room entities, DAO, Repository, атомарные транзакции, восстановление сессий, daily unique key, EXPIRED и статистика.
 - [ ] Этап 3 — Compose-тема, навигация, главная/игровая/результатная/статистическая поверхности и ViewModel.
 - [ ] Этап 4 — Yandex Mobile Ads и AppMetrica.
@@ -116,10 +116,9 @@ SubmitGuessUseCase пока преобразует доменное состоя
 
 ## 8. Следующие действия
 
-1. Дождаться CI run #12 для PR #4 и изучить результаты тестов/сборки.
-2. Исправить обнаруженные проблемы в этой feature-ветке и повторить CI.
-3. После прохождения проверок завершить PR #4 согласованным слиянием в `dev`.
-4. От актуального `dev` создать следующую ветку этапа 2 — `feature/local-persistence`.
+1. Выполнить согласованное слияние PR #4 в `dev` после успешного CI run #13.
+2. Проверить post-merge CI на `dev`.
+3. От обновлённого `dev` создать `feature/local-persistence` и начать Этап 2.
 
 ## 9. Работа при выключенном компьютере
 
