@@ -5,18 +5,24 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.codebreaker.data.local.database.AppDatabase
 import com.example.codebreaker.domain.engine.DailyCodeGenerator
+import com.example.codebreaker.domain.engine.SubmitGuessCalculator
 import com.example.codebreaker.domain.engine.TrainingCodeGenerator
 import com.example.codebreaker.domain.model.GameMode
 import com.example.codebreaker.domain.model.GameStatus
+import com.example.codebreaker.domain.usecase.GetActiveTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.GetGameStatsUseCase
 import com.example.codebreaker.domain.usecase.StartDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.SubmitGuessUseCase
-import kotlinx.coroutines.runBlocking
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -27,7 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [37])
 class GameRepositoryImplTest {
     private lateinit var database: AppDatabase
     private lateinit var repository: GameRepositoryImpl
@@ -38,12 +44,7 @@ class GameRepositoryImplTest {
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        repository = GameRepositoryImpl(
-            database = database,
-            gameSessionDao = database.gameSessionDao(),
-            guessDao = database.guessDao(),
-            submitGuessUseCase = SubmitGuessUseCase()
-        )
+        repository = createRepository(database)
     }
 
     @After
@@ -64,15 +65,31 @@ class GameRepositoryImplTest {
     }
 
     @Test
+    fun noArgumentDailyStartUsesEuropeMoscowCalendarDate() = runBlocking {
+        // 21:30 UTC is already 00:30 on the next day in Moscow.
+        val instant = Instant.parse("2026-12-25T21:30:00Z")
+        val clock = Clock.fixed(instant, ZoneOffset.UTC)
+        val useCase = StartDailyGameUseCase(repository, DailyCodeGenerator(), clock)
+
+        val session = useCase()
+
+        assertEquals(LocalDate.parse("2026-12-26"), session.challengeDate)
+        assertEquals(instant.toEpochMilli(), session.startedAtEpochMs)
+        assertEquals("8905", session.secretCode)
+    }
+
+    @Test
     fun activeTrainingIsResumedAndNewTrainingStartsAfterCompletion() = runBlocking {
         val useCase = StartTrainingGameUseCase(repository, TrainingCodeGenerator())
         val first = useCase(startedAtEpochMs = 1_000L)
         val resumed = useCase(startedAtEpochMs = 2_000L)
         assertEquals(first.id, resumed.id)
+        assertEquals(first.id, GetActiveTrainingGameUseCase(repository)()?.id)
 
         repository.submitGuess(first.id, first.secretCode, submittedAtEpochMs = 3_000L)
-        val next = useCase(startedAtEpochMs = 4_000L)
+        assertNull(GetActiveTrainingGameUseCase(repository)())
 
+        val next = useCase(startedAtEpochMs = 4_000L)
         assertNotEquals(first.id, next.id)
         assertEquals(GameStatus.IN_PROGRESS, next.status)
     }
@@ -83,7 +100,7 @@ class GameRepositoryImplTest {
         val result = repository.submitGuess(
             sessionId = session.id,
             guessCode = session.secretCode,
-            submittedAtEpochMs = 2_000L
+            submittedAtEpochMs = 2_000L,
         )
         val persisted = repository.getSession(session.id)
         val guesses = repository.getGuesses(session.id)
@@ -92,7 +109,21 @@ class GameRepositoryImplTest {
         assertEquals(1, persisted?.attemptsCount)
         assertEquals(1, guesses.size)
         assertEquals(result.guess.guessCode, guesses.single().guessCode)
+        assertTrue("Room-generated guess id should be returned.", result.guess.id > 0L)
+        assertEquals(result.guess.id, guesses.single().id)
         assertEquals(GameStatus.WON, persisted?.status)
+    }
+
+    @Test
+    fun submitGuessUseCaseUsesInjectedClockAndRepository() = runBlocking {
+        val session = StartTrainingGameUseCase(repository, TrainingCodeGenerator())(1_000L)
+        val clock = Clock.fixed(Instant.ofEpochMilli(7_500L), ZoneOffset.UTC)
+        val useCase = SubmitGuessUseCase(repository, clock)
+
+        val result = useCase(session.id, session.secretCode)
+
+        assertEquals(7_500L, result.guess.createdAtEpochMs)
+        assertEquals(1, repository.getGuesses(session.id).size)
     }
 
     @Test
@@ -103,7 +134,7 @@ class GameRepositoryImplTest {
             repository.submitGuess(session.id, "1123", 2_000L)
             fail("Invalid guess should fail before persistence.")
         } catch (_: IllegalArgumentException) {
-            // Expected: the repository transaction is rolled back.
+            // Expected: the transaction exits without writing either row.
         }
 
         assertEquals(0, repository.getSession(session.id)?.attemptsCount)
@@ -138,11 +169,11 @@ class GameRepositoryImplTest {
 
         val oldDaily = StartDailyGameUseCase(repository, DailyCodeGenerator())(
             LocalDate.parse("2026-12-25"),
-            startedAtEpochMs = 20_000L
+            startedAtEpochMs = 20_000L,
         )
         repository.expirePreviousDailySessions(
             currentDate = LocalDate.parse("2026-12-26"),
-            expiredAtEpochMs = 21_000L
+            expiredAtEpochMs = 21_000L,
         )
         assertEquals(GameStatus.EXPIRED, repository.getSession(oldDaily.id)?.status)
 
@@ -174,4 +205,56 @@ class GameRepositoryImplTest {
         assertEquals(listOf(1, 2), guesses.map { it.attemptNumber })
         assertTrue(guesses.all { it.bulls == 0 && it.cows == 0 })
     }
+
+    @Test
+    fun persistedSessionAndGuessSurviveDatabaseReopen() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "code_breaker_reopen_test.db"
+        context.deleteDatabase(databaseName)
+
+        val firstDatabase = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
+            .allowMainThreadQueries()
+            .build()
+        val sessionId: String
+
+        try {
+            val firstRepository = createRepository(firstDatabase)
+            val session = StartTrainingGameUseCase(
+                firstRepository,
+                TrainingCodeGenerator(),
+            )(1_000L)
+            sessionId = session.id
+            firstRepository.submitGuess(
+                sessionId = session.id,
+                guessCode = session.secretCode,
+                submittedAtEpochMs = 2_000L,
+            )
+        } finally {
+            firstDatabase.close()
+        }
+
+        val reopenedDatabase = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val reopenedRepository = createRepository(reopenedDatabase)
+            val restored = reopenedRepository.getSession(sessionId)
+            val guesses = reopenedRepository.getGuesses(sessionId)
+
+            assertEquals(1, restored?.attemptsCount)
+            assertEquals(GameStatus.WON, restored?.status)
+            assertEquals(1, guesses.size)
+            assertEquals("5831".length, guesses.single().guessCode.length)
+        } finally {
+            reopenedDatabase.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    private fun createRepository(database: AppDatabase) = GameRepositoryImpl(
+        database = database,
+        gameSessionDao = database.gameSessionDao(),
+        guessDao = database.guessDao(),
+        submitGuessCalculator = SubmitGuessCalculator(),
+    )
 }
