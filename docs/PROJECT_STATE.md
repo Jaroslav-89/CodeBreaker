@@ -3,7 +3,7 @@
 > Основная точка передачи контекста между чатами. В начале новой сессии сверять этот файл с фактическим состоянием GitHub.
 
 **Последнее обновление:** 2026-12-26  
-**Состояние:** документация и GitHub Actions CI интегрированы в `dev`; выполняется Этап 1 — Domain-движок и Unit-тесты в `feature/game-engine`, PR #4 открыт; CI run #13 завершился success, включая Unit-тесты, debug APK и upload artifact.
+**Состояние:** Domain-движок реализован в `feature/game-engine`, PR #4 открыт. Ранее run #12/#13 прошли успешно; добавлен отдельный daily golden-тест с ведущим нулём (`2026-01-15 → 0521`), его проверяет текущий CI run #17.
 
 ## 1. Продукт и MVP
 
@@ -56,7 +56,7 @@ Code Breaker — Android-игра «Быки и коровы» с киберпа
 **Ветка:** `feature/game-engine`  
 **PR:** [#4](https://github.com/Jaroslav-89/CodeBreaker/pull/4)  
 **Последний известный commit:** `f5a4678e9e9cd843841065dc0d069747e91b29c6`  
-**CI:** run #13 для актуального head commit завершился success: https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51864792871
+**CI:** run #13 прошёл для предыдущего документационного HEAD; новый тест ведущего нуля выполняется в run #17: https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51865131905
 
 В PR добавлены:
 - Domain-модели GameMode, GameStatus, GameSession, Guess и GuessFeedback.
@@ -71,6 +71,7 @@ Golden-векторы DailyCodeGenerator v1:
 - 2026-01-01 → `5239`
 - 2024-02-29 → `1403`
 - 2025-03-08 → `4061`
+- 2026-01-15 → `0521` (ведущий ноль; дополнительный тест добавлен в текущий PR)
 
 Fallback для нулевого 32-битного состояния зафиксирован в ТЗ и реализации как `0x6D2B79F5`. После публикации алгоритм v1 не менять.
 
@@ -116,7 +117,7 @@ SubmitGuessUseCase пока преобразует доменное состоя
 
 ## 8. Следующие действия
 
-1. Выполнить согласованное слияние PR #4 в `dev` после успешного CI run #13.
+1. Проверить завершение CI run #17 на актуальном HEAD PR #4; после review и согласования слить PR #4 в `dev`.
 2. Проверить post-merge CI на `dev`.
 3. От обновлённого `dev` создать `feature/local-persistence` и начать Этап 2.
 
