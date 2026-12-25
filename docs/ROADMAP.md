@@ -42,16 +42,21 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 
 ## Этап 1. Игровой движок
 
-Ветка: `feature/game-engine`, создана от актуальной `dev`. PR: [#4 — core game engine](https://github.com/Jaroslav-89/CodeBreaker/pull/4), открыт.
-- [x] Добавлены Domain-модели GameMode, GameStatus, GameSession, Guess и GuessFeedback; проверены CI run #13.
-- [x] Реализованы CodeValidator и CodeEvaluator; проверены CI run #13.
-- [x] Реализован TrainingCodeGenerator на SecureRandom + Fisher–Yates; проверен CI run #13.
-- [x] Реализован DailyCodeGenerator v1 на SHA-256 + xorshift32 + Fisher–Yates; проверен CI run #13.
-- [~] Golden-тесты для нескольких дат прошли в CI run #13; добавлен отдельный тест `2026-01-15 → 0521` для сохранения ведущего нуля, ожидает актуального PR CI на последнем коммите ветки.
-- [x] SubmitGuessUseCase обрабатывает 10 попыток, победу на 4 быках, поражение и запрет ходов после завершения; проверен CI run #13.
-- [x] Unit-тесты evaluator, генераторов и переходов состояния партии прошли в CI run #13; дополнительный тест ведущего нуля ожидает проверки на последнем HEAD PR.
+Ветка: `feature/game-engine`; PR: [#4 — core game engine](https://github.com/Jaroslav-89/CodeBreaker/pull/4), открыт и ожидает согласованного слияния в `dev`.
 
-Критерий завершения: тесты игровой логики проходят; Domain не зависит от Android UI, Room или SDK.
+- [x] Добавлены Domain-модели GameMode, GameStatus, GameSession, Guess и GuessFeedback.
+- [x] Реализованы CodeValidator и CodeEvaluator; контрольные примеры из ТЗ покрыты Unit-тестами.
+- [x] Реализован TrainingCodeGenerator на SecureRandom + Fisher–Yates.
+- [x] Реализован DailyCodeGenerator v1 на SHA-256 + xorshift32 + Fisher–Yates.
+- [x] Зафиксирована fallback-константа нулевого состояния xorshift32: `0x6D2B79F5`.
+- [x] Добавлены golden-тесты для нескольких дат, включая отдельный вектор с ведущим нулём: `2026-01-15 → 0521`.
+- [x] SubmitGuessUseCase обрабатывает 10 попыток, победу на 4 быках, поражение и запрет ходов после завершения.
+- [x] Все Unit-тесты evaluator, генераторов и переходов состояния партии прошли в CI run #19.
+- [x] Debug-сборка и загрузка APK artifact прошли в CI run #19.
+
+Проверка: [GitHub Actions run #19](https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51865272723) — `:app:testDebugUnitTest`, `:app:assembleDebug` и upload debug APK завершились успешно.
+
+Критерий этапа 1 выполнен для feature-ветки. PR #4 ещё не влит в `dev`; после согласованного merge этап станет интегрированным.
 
 ## Этап 2. Локальное хранение
 
