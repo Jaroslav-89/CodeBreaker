@@ -1,0 +1,275 @@
+# Архитектура Android-приложения
+
+## 1. Архитектурные решения
+
+- Один Android Gradle-модуль: `:app`.
+- Внутри модуля — слои `presentation`, `domain`, `data` и пакет `di`.
+- Clean Architecture + MVVM.
+- Kotlin Coroutines и Flow для асинхронных операций и наблюдения за данными.
+- Koin для dependency injection.
+- Room — постоянное игровое состояние и история.
+- DataStore — небольшие настройки и параметры рекламной частоты.
+
+Цель — не строить чрезмерно сложную систему для небольшой игры, но отделить правила игры от UI и SDK, чтобы новые режимы можно было добавлять без переписывания ядра.
+
+## 2. Текущее состояние репозитория
+
+В исходном Android Studio Compose-шаблоне:
+- root project: `Code Breaker`;
+- один модуль: `:app`;
+- Gradle Kotlin DSL;
+- Version Catalog: `gradle/libs.versions.toml`;
+- Gradle Wrapper;
+- стартовый `MainActivity.kt` и Compose theme.
+
+Текущая конфигурация app-модуля:
+- `namespace = "com.example.codebreaker"`;
+- `applicationId = "com.example.codebreaker"`;
+- `minSdk = 26`;
+- `compileSdk = 37`;
+- `targetSdk = 37`.
+
+До первой публикации нужно заменить шаблонный идентификатор приложения на окончательный уникальный. Не менять его после выхода первой версии в RuStore. `minSdk`, `compileSdk`, `targetSdk`, AGP и Kotlin не обновлять произвольно: проверять их совместимость с зависимостями и требованиями RuStore.
+
+## 3. Целевая структура пакетов
+
+Структура показана относительно текущего namespace. После выбора release namespace пакеты будут перенесены в соответствующий package.
+
+```text
+com.example.codebreaker/
+├── MainActivity.kt
+├── CodeBreakerApplication.kt
+│
+├── presentation/
+│   ├── navigation/
+│   │   ├── AppNavHost.kt
+│   │   └── AppRoutes.kt
+│   ├── home/
+│   │   ├── HomeScreen.kt
+│   │   ├── HomeViewModel.kt
+│   │   └── HomeUiState.kt
+│   ├── game/
+│   │   ├── GameScreen.kt
+│   │   ├── GameViewModel.kt
+│   │   ├── GameUiState.kt
+│   │   └── components/
+│   │       ├── CodeSlots.kt
+│   │       ├── NumberPad.kt
+│   │       └── GuessHistory.kt
+│   ├── result/
+│   │   ├── ResultScreen.kt
+│   │   └── ResultViewModel.kt
+│   ├── statistics/
+│   │   ├── StatisticsScreen.kt
+│   │   └── StatisticsViewModel.kt
+│   ├── settings/
+│   │   ├── SettingsScreen.kt
+│   │   └── SettingsViewModel.kt
+│   └── theme/
+│       ├── Color.kt
+│       ├── Theme.kt
+│       └── Type.kt
+│
+├── domain/
+│   ├── model/
+│   │   ├── GameSession.kt
+│   │   ├── GameMode.kt
+│   │   ├── GameStatus.kt
+│   │   ├── Guess.kt
+│   │   ├── GuessFeedback.kt
+│   │   └── GameStats.kt
+│   ├── engine/
+│   │   ├── TrainingCodeGenerator.kt
+│   │   ├── DailyCodeGenerator.kt
+│   │   └── CodeEvaluator.kt
+│   ├── repository/
+│   │   ├── GameRepository.kt
+│   │   └── SettingsRepository.kt
+│   └── usecase/
+│       ├── StartDailyGameUseCase.kt
+│       ├── StartTrainingGameUseCase.kt
+│       ├── SubmitGuessUseCase.kt
+│       ├── GetActiveGameUseCase.kt
+│       ├── ExpirePreviousDailyGameUseCase.kt
+│       ├── GetGameStatsUseCase.kt
+│       └── ObserveHomeStateUseCase.kt
+│
+├── data/
+│   ├── local/
+│   │   ├── database/
+│   │   │   ├── AppDatabase.kt
+│   │   │   ├── GameSessionDao.kt
+│   │   │   └── GuessDao.kt
+│   │   ├── entity/
+│   │   │   ├── GameSessionEntity.kt
+│   │   │   └── GuessEntity.kt
+│   │   └── datastore/
+│   │       └── SettingsDataStore.kt
+│   ├── mapper/
+│   │   ├── GameSessionMapper.kt
+│   │   └── GuessMapper.kt
+│   ├── repository/
+│   │   ├── GameRepositoryImpl.kt
+│   │   └── SettingsRepositoryImpl.kt
+│   ├── ads/
+│   │   ├── AdsManager.kt
+│   │   └── YandexAdsManager.kt
+│   └── analytics/
+│       ├── AnalyticsTracker.kt
+│       └── AppMetricaAnalyticsTracker.kt
+│
+└── di/
+    ├── AppModule.kt
+    ├── DatabaseModule.kt
+    ├── RepositoryModule.kt
+    └── PlatformModule.kt
+```
+
+Структура ориентировочная: не создавать пустые пакеты/классы заранее. Добавлять файлы по мере реализации соответствующего функционала.
+
+## 4. Направление зависимостей
+
+```text
+Compose Screen
+    ↓ user actions / StateFlow
+ViewModel
+    ↓
+UseCase (Domain)
+    ↓
+Repository interface (Domain)
+    ↑
+Repository implementation (Data)
+    ↓
+Room / DataStore
+```
+
+Правила:
+- `presentation` может зависеть от `domain`.
+- `data` реализует контракты `domain`.
+- `domain` не импортирует классы Android, Compose, Room, Koin, Yandex SDK или AppMetrica.
+- ViewModel не обращается к DAO напрямую.
+- UI не содержит бизнес-правил подсчёта быков/коров или генерации секретов.
+- Рекламный SDK и аналитика изолируются за интерфейсами.
+
+## 5. Domain: модели, движки и UseCase
+
+### Основные модели
+
+- `GameMode`: `DAILY`, `TRAINING`.
+- `GameStatus`: `IN_PROGRESS`, `WON`, `LOST`, `EXPIRED`.
+- `GameSession`: ID, режим, дата ежедневного задания (nullable), версия генератора, секретная строка, статус, число попыток и timestamps.
+- `Guess`: ID, sessionId, номер попытки, guessCode, bulls, cows, timestamp.
+- `GuessFeedback`: bulls, cows.
+- `GameStats`: агрегированные показатели по режиму.
+
+### Движки
+
+`CodeEvaluator` — чистая функция расчёта результата. Валидирует входные предпосылки, не знает о БД или UI.
+
+`TrainingCodeGenerator` — создаёт случайные коды с помощью `SecureRandom`.
+
+`DailyCodeGenerator` — детерминированная генерация по дате и версии. Алгоритм подробно описан в TECHNICAL_SPEC.md и закрепляется golden-тестами.
+
+### Основные UseCase
+
+| UseCase | Ответственность |
+|---|---|
+| StartDailyGameUseCase | Найти существующую партию дня или создать её |
+| StartTrainingGameUseCase | Создать тренировочную партию |
+| SubmitGuessUseCase | Проверить и атомарно сохранить попытку |
+| GetActiveGameUseCase | Получить незавершённую сессию |
+| ExpirePreviousDailyGameUseCase | Перевести старую незавершённую DAILY-сессию в EXPIRED |
+| GetGameStatsUseCase | Рассчитать статистику |
+| ObserveHomeStateUseCase | Предоставить данные главного экрана |
+
+`SubmitGuessUseCase`:
+1. Получает активную сессию.
+2. Проверяет её статус.
+3. Проверяет длину и уникальность цифр.
+4. Проверяет, что попыток меньше 10.
+5. Вычисляет обратную связь через CodeEvaluator.
+6. Определяет WON, LOST или IN_PROGRESS.
+7. Сохраняет Guess и обновлённую GameSession в одной транзакции.
+8. Возвращает актуальное состояние.
+
+## 6. Presentation и состояние UI
+
+Каждый экран получает `StateFlow<UiState>` из ViewModel. UI отправляет намерения через методы ViewModel.
+
+`GameUiState` должен содержать:
+- состояние загрузки;
+- текущую сессию;
+- текущие введённые цифры;
+- список отправленных попыток;
+- количество оставшихся попыток;
+- доступность действия проверки;
+- ошибку или состояние завершения.
+
+Частично введённые цифры можно хранить только в UI state. История и отправленные попытки всегда восстанавливаются из Room. Если процесс завершился до отправки комбинации, частичный ввод может быть потерян — это допустимо для MVP.
+
+UI не создаёт случайный код, не считает результат и не определяет завершение партии.
+
+Для состояния использовать приватный `MutableStateFlow` и публичный read-only `StateFlow`. Изменения состояния выполняются через явные методы/события ViewModel.
+
+## 7. Data: Room и транзакции
+
+Room — источник истины для игровых сессий и истории попыток.
+
+При отправке попытки DAO/Repository должен атомарно:
+- вставить запись `guesses`;
+- обновить `attempts_count` и `status` в `game_sessions`;
+- установить `finished_at`, если партия завершена.
+
+Не сохранять попытку и состояние сессии разными независимыми операциями: сбой между ними может привести к рассогласованию.
+
+Для ежедневной партии проверка существующей сессии и её создание должны быть транзакционными. Уникальный `session_key` защищает от дублирования ежедневной сессии при повторном нажатии.
+
+Статистика вычисляется запросами/агрегацией на основе завершённых сессий. Не хранить отдельные копии счётчиков побед и поражений в DataStore.
+
+## 8. Реклама и аналитика
+
+Domain не зависит от SDK.
+
+- `AdsManager` — интерфейс показа/загрузки межстраничной рекламы.
+- `YandexAdsManager` — реализация на Yandex Mobile Ads SDK в data/platform слое.
+- UI/координатор получает сигнал о завершении партии и решает, допустим ли показ согласно частоте и режиму.
+- Ошибка загрузки или показа не блокирует переход к следующему экрану.
+
+Аналитика изолируется за `AnalyticsTracker`. События не должны содержать секретные коды или пользовательские комбинации.
+
+## 9. Dependency Injection
+
+Koin модули:
+- `AppModule` — UseCase и общие зависимости;
+- `DatabaseModule` — Room database и DAO;
+- `RepositoryModule` — реализации репозиториев;
+- `PlatformModule` — DataStore, AdsManager и AnalyticsTracker.
+
+Не регистрировать зависимости преждевременно. Каждый модуль должен оставаться компактным и соответствовать реальным классам.
+
+## 10. Тестирование
+
+### Unit
+- CodeEvaluator: быки/коровы, все быки, отсутствие общих цифр, ведущий ноль.
+- TrainingCodeGenerator: длина 4, уникальность цифр, диапазон 0–9.
+- DailyCodeGenerator: стабильность, golden-векторы, различие дат.
+- SubmitGuessUseCase: валидация, победа, поражение, запрет попыток после завершения.
+- ExpirePreviousDailyGameUseCase: предыдущая дата становится EXPIRED.
+
+### Repository / Room
+- атомарное сохранение попытки и сессии;
+- восстановление незавершённой партии;
+- уникальность ежедневной сессии;
+- каскадное удаление попыток (если удаление сессии применяется).
+
+### UI
+- ввод и удаление цифр;
+- запрет повторов;
+- доступность кнопки проверки;
+- история;
+- экраны победы/поражения;
+- поведение при повороте/пересоздании Activity.
+
+## 11. Принцип реализации
+
+Не создавать весь список файлов авансом. Реализовывать вертикальными небольшими этапами: тестируемый domain → data/persistence → UI → SDK. Каждая feature-ветка должна иметь ограниченный объём и понятные критерии приёмки.
