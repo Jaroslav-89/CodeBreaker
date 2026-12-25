@@ -42,28 +42,28 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 
 ## Этап 1. Игровой движок
 
-Ветка: `feature/game-engine`, создана от актуальной `dev`. PR: [#4 — core game engine](https://github.com/Jaroslav-89/CodeBreaker/pull/4), открыт.
+Ветка: `feature/game-engine`. PR: [#4 — core game engine](https://github.com/Jaroslav-89/CodeBreaker/pull/4), принят в `dev` 2026-12-26 методом squash; merge commit `3f80608f0421bdad8f1da29c37279cc5565a2c19`.
 - [x] Добавлены Domain-модели GameMode, GameStatus, GameSession, Guess и GuessFeedback; проверены CI run #13.
 - [x] Реализованы CodeValidator и CodeEvaluator; проверены CI run #13.
 - [x] Реализован TrainingCodeGenerator на SecureRandom + Fisher–Yates; проверен CI run #13.
 - [x] Реализован DailyCodeGenerator v1 на SHA-256 + xorshift32 + Fisher–Yates; проверен CI run #13.
-- [~] Golden-тесты для нескольких дат прошли в CI run #13; добавлен отдельный тест `2026-01-15 → 0521` для сохранения ведущего нуля, ожидает актуального PR CI на последнем коммите ветки.
+- [x] Golden-тесты для нескольких дат, включая `2026-01-15 → 0521` с ведущим нулём, прошли в CI run #19.
 - [x] SubmitGuessUseCase обрабатывает 10 попыток, победу на 4 быках, поражение и запрет ходов после завершения; проверен CI run #13.
-- [x] Unit-тесты evaluator, генераторов и переходов состояния партии прошли в CI run #13; дополнительный тест ведущего нуля ожидает проверки на последнем HEAD PR.
+- [x] Все Unit-тесты evaluator, обоих генераторов и переходов состояния партии прошли на последнем HEAD PR #4 в CI run #19.
 
 Критерий завершения: тесты игровой логики проходят; Domain не зависит от Android UI, Room или SDK.
 
 ## Этап 2. Локальное хранение
 
-Планируемая ветка: `feature/local-persistence` (создать от актуальной `dev`).
-- [ ] Создать Room entities, DAO и AppDatabase.
-- [ ] Реализовать GameRepository и GameRepositoryImpl.
-- [ ] Сохранять попытку и обновлённую сессию одной транзакцией.
-- [ ] Восстанавливать незавершённую тренировку.
-- [ ] Гарантировать одну ежедневную сессию на дату.
-- [ ] Переводить предыдущую незавершённую ежедневную сессию в EXPIRED.
-- [ ] Рассчитать статистику из завершённых сессий.
-- [ ] Добавить тесты DAO/repository.
+Ветка: `feature/local-persistence`, создана от актуального `dev` после merge PR #4. PR пока не открыт; новая Room-реализация ожидает CI.
+- [~] Добавлены Room entities, DAO и AppDatabase (ожидают CI).
+- [~] Добавлены Domain-контракт GameRepository и Room-реализация GameRepositoryImpl (ожидают CI).
+- [~] Guess и GameSession сохраняются одной Room-транзакцией через withTransaction (ожидает CI).
+- [~] Реализовано возобновление единственной активной TRAINING-сессии через уникальный active_training_key (ожидает CI).
+- [~] Гарантирована уникальность `daily:YYYY-MM-DD` индексом и create/get-or-existing транзакцией (ожидает CI).
+- [~] Реализован перевод предыдущих IN_PROGRESS DAILY-сессий в EXPIRED (ожидает CI).
+- [~] Реализован расчёт статистики только по WON/LOST; IN_PROGRESS и EXPIRED исключаются (ожидает CI).
+- [~] Добавлены Robolectric-тесты Room/repository на daily resume, training resume, транзакционную отправку, EXPIRED, статистику и порядок попыток (ожидают CI).
 
 Критерий завершения: перезапуск приложения не теряет отправленные попытки и состояние активной партии.
 
