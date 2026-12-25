@@ -3,7 +3,7 @@
 > **Этот файл — основная точка передачи контекста между чатами.** В новом чате сначала сверить его с GitHub, затем читать связанные документы. Не полагаться на историю предыдущего чата, если она недоступна.
 
 **Последнее обновление:** 2026-12-26  
-**Состояние:** стартовая документация слита в `dev`; GitHub Actions для облачной debug-сборки и Unit-тестов добавлен в `feature/github-actions-ci`; первые прогоны выявили неверный SDK package id и отсутствие executable-флага у Gradle wrapper; оба исправления отправлены, ожидается повторный запуск.
+****Состояние:** CI workflow настроен и успешно проверен на PR #2: unit-тесты и debug-сборка прошли, APK опубликован в GitHub Actions Artifacts; PR ожидает слияния в `dev`.ns для облачной debug-сборки и Unit-тестов добавлен в `feature/github-actions-ci`; первые прогоны выявили неверный SDK package id и отсутствие executable-флага у Gradle wrapper; оба исправления отправлены, ожидается повторный запуск.
 
 ## 1. Краткое описание
 
@@ -31,7 +31,8 @@ MVP 1.0:
 - Merge commit PR #1: `12b4575eae95d4accc65bb26a289c66db7db6cfe`.
 - Текущая рабочая ветка: `feature/github-actions-ci`, создана от обновлённой `dev`.
 - Ветка содержит `.github/workflows/android-ci.yml`: запуск на push в `dev`/`master`, PR в эти ветки и вручную; JDK 17; Android SDK Platform 37; Unit-тесты; debug APK artifact.
-- PR для CI должен быть направлен в `dev`; после создания записать сюда его номер и ссылку.
+- PR #2 — [ci: add cloud Android build and unit tests](https://github.com/Jaroslav-89/CodeBreaker/pull/2) — направлен в `dev`, ожидает слияния.
+- GitHub Actions run #5 успешно завершился для PR #2: [результат](https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51863233161); `:app:testDebugUnitTest`, `:app:assembleDebug` и upload artifact — success.
 - До успешного первого облачного прогона нельзя считать CI-проверку подтверждённой.
 - Исходная debug-сборка локально разработчиком пока не запускалась.
 - Не полагаться на SHA из старых сообщений: всегда получать актуальный HEAD непосредственно из GitHub.
@@ -67,7 +68,7 @@ MVP 1.0:
 - [ ] Первый запуск остановился на неверном SDK package id (`platforms;android-37`); второй подтвердил установку SDK 37.0, но обнаружил, что `gradlew` не executable на Linux. Workflow исправлен: `platforms;android-37.0` и `chmod +x gradlew`; требуется успешный повторный прогон.
 ## 4. Что ещё НЕ сделано
 
-- [ ] Успешный запуск GitHub Actions CI для PR в `dev` (SDK package id исправлен на `platforms;android-37.0`; добавлен `chmod +x gradlew`, ожидается новый прогон).
+- [x] Успешный запуск GitHub Actions CI для PR в `dev`: run #5 завершился success, включая unit-тесты, debug APK и публикацию artifact.
 - [ ] Не запускалась исходная Android debug-сборка локально.
 - [ ] Не выбран окончательный уникальный `applicationId`.
 - [ ] Не реализованы Domain-модели и игровой движок.
@@ -147,7 +148,8 @@ MVP 1.0:
 - Добавлен `.github/workflows/android-ci.yml` для облачной Android debug-сборки и Unit-тестов на PR/push в `dev` и `master`.
 - Workflow сохраняет собранный debug APK в артефактах GitHub Actions на 7 дней.
 - JDK 17 выбрана на основании требований AGP 9.4; установленная проектом связка Gradle 9.6.0 / AGP 9.4.1 / compileSdk 37 сохранена без изменений.
-- Первый CI-прогон остановился из-за несуществующего package id `platforms;android-37`; второй установил `android-37.0`, но не смог запустить wrapper из-за отсутствия executable-флага. Добавлен `chmod +x gradlew`; повторный запуск должен подтвердить Gradle-сборку и тесты.
+- Первые прогоны выявили неверный SDK package id и отсутствие executable-флага у wrapper; исправлено на `platforms;android-37.0` и `chmod +x gradlew`.
+- Итоговый run #5 для PR #2 успешно выполнил `:app:testDebugUnitTest` и `:app:assembleDebug`, загрузил artifact `codebreaker-debug-apk` (11 285 155 bytes), срок хранения до 2027-01-01. [Лог запуска](https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51863233161).
 
 ## 11. Текущий CI workflow
 
@@ -166,6 +168,8 @@ MVP 1.0:
 - загрузка `app/build/outputs/apk/debug/app-debug.apk` как artifact `codebreaker-debug-apk` на 7 дней.
 
 Workflow только собирает и тестирует debug-вариант. Он не подписывает release-пакет, не публикует приложение и не использует секреты/production credentials.
+
+Первый успешный прогон: run #5 (2026-12-26); commit `71b74c38772394f8ea5330a65a45ab7a6f5d5438`.
 ## 12. Стартовый запрос для нового чата
 
 Скопировать в новый чат:
