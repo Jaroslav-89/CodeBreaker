@@ -71,12 +71,12 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 
 **Ветка:** `feature/local-persistence`.  
 **Основа:** актуальный `dev`, commit `3f80608f0421bdad8f1da29c37279cc5565a2c19`.  
-**Последний известный commit ветки:** `2fdf81080e072ca9f1e6848f1311266e856c9163`.  
+**Последний известный commit ветки:** `3a02de121baae04c76814fa04c93e5f9a8bd0d59`.  
 **PR:** ещё не открыт.  
 **CI:** новая ветка ещё не проверена; изменения пока имеют статус написано/ожидает CI, а не проверено.
 
 Добавлено в ветку:
-- Room 2.8.5, KSP 2.3.16, Koin Android 4.1.1; Robolectric 4.17 для тестов Room на JVM.
+- Room 2.8.5 + Room Gradle Plugin для воспроизводимого экспорта схем, KSP 2.3.16, Koin Android 4.1.1; Robolectric 4.17 для тестов Room на JVM.
 - GameSessionEntity с уникальным session_key для ежедневной даты и nullable unique active_training_key для единственной активной тренировки.
 - GuessEntity с foreign key на GameSessionEntity (CASCADE) и уникальным индексом (session_id, attempt_number).
 - AppDatabase, GameSessionDao, GuessDao.
@@ -93,7 +93,7 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 - Ключ активной тренировки: `training:active` и хранится только пока session status = IN_PROGRESS; уникальный nullable index не допускает две активные тренировки.
 - Сохранение Guess и обновление GameSession выполняются внутри одной Room-транзакции.
 - Для статистики DAO отдаёт только WON/LOST; EXPIRED и IN_PROGRESS исключены.
-- Схема Room экспортируется через KSP в `app/schemas`; проверить generated schema и включить её в репозиторий после успешной сборки.
+- Room Gradle Plugin настраивает экспорт схемы через KSP в `app/schemas`; CI artifact будет включать этот каталог, generated JSON нужно добавить в репозиторий после сборки.
 
 ## 6. Android/Gradle конфигурация
 
@@ -101,7 +101,7 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 - Namespace/applicationId пока шаблонный: `com.example.codebreaker`.
 - minSdk 26, compileSdk 37, targetSdk 37.
 - AGP 9.4.1, Kotlin 2.2.10, Gradle 9.6.0, JDK 17.
-- Для Stage 2 выбраны совместимые библиотеки: Room 2.8.5, KSP 2.3.16, Koin 4.1.1, Robolectric 4.17.
+- Для Stage 2 выбраны совместимые библиотеки: Room 2.8.5, Room Gradle Plugin 2.8.5, KSP 2.3.16, Koin 4.1.1, Robolectric 4.17.
 - Версии Room, KSP, Koin и Robolectric подтверждены официальными release страницами; фактическая совместимость проекта ещё должна подтвердиться CI.
 - [ ] Окончательный applicationId не выбран; требуется до первой публикации.
 - [ ] Локальная сборка/проверка устройства не выполнялась.
