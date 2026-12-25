@@ -3,7 +3,7 @@
 > **Этот файл — основная точка передачи контекста между чатами.** В новом чате сначала сверить его с GitHub, затем читать связанные документы. Не полагаться на историю предыдущего чата, если она недоступна.
 
 **Последнее обновление:** 2026-12-26  
-**Состояние:** CI workflow настроен и успешно проверен на PR #2: unit-тесты и debug-сборка прошли, APK опубликован в GitHub Actions Artifacts; PR ожидает слияния в `dev`.
+**Состояние:** стартовая документация и GitHub Actions CI приняты в `dev`; CI успешно проверил Unit-тесты и debug-сборку, debug APK опубликован как artifact. Повторный запуск на `dev` после merge выполняется.
 
 ## 1. Краткое описание
 
@@ -29,12 +29,12 @@ MVP 1.0:
 - `release/*` создаётся от проверенной `dev`; PR направляется в `master`.
 - PR #1 — [docs: initialize Code Breaker project documentation](https://github.com/Jaroslav-89/CodeBreaker/pull/1) — принят в `dev` 2026-12-26 методом squash.
 - Merge commit PR #1: `12b4575eae95d4accc65bb26a289c66db7db6cfe`.
-- Текущая рабочая ветка: `feature/github-actions-ci`, создана от обновлённой `dev`.
-- Ветка содержит `.github/workflows/android-ci.yml`: запуск на push в `dev`/`master`, PR в эти ветки и вручную; JDK 17; Android SDK Platform 37; Unit-тесты; debug APK artifact.
-- PR #2 — [ci: add cloud Android build and unit tests](https://github.com/Jaroslav-89/CodeBreaker/pull/2) — направлен в `dev`, ожидает слияния.
+- Текущая рабочая ветка для фиксации итогового статуса: `docs/finalize-ci-integration`, создана от актуальной `dev`.
+- Ветка `dev` содержит `.github/workflows/android-ci.yml`: запуск на push в `dev`/`master`, PR в эти ветки и вручную; JDK 17; Android SDK Platform 37.0; Unit-тесты; debug APK artifact.
+- PR #2 — [ci: add cloud Android build and unit tests](https://github.com/Jaroslav-89/CodeBreaker/pull/2) — принят в `dev` 2026-12-26 методом squash.
+- Merge commit PR #2: `9910322e917c9143574c63be040663962cf29dba`.
 - GitHub Actions run #5 успешно завершился для PR #2: [результат](https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51863233161); `:app:testDebugUnitTest`, `:app:assembleDebug` и upload artifact — success.
-- Первый успешный облачный прогон CI: run #5 для PR #2; Unit-тесты, debug-сборка и загрузка APK завершились успешно.
-- Исходная debug-сборка локально разработчиком пока не запускалась.
+- Push-triggered CI run #6 на merge commit `9910322e917c9143574c63be040663962cf29dba` запущен на `dev`: [статус](https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51863775292); при обновлении файла ещё выполняется.
 - Не полагаться на SHA из старых сообщений: всегда получать актуальный HEAD непосредственно из GitHub.
 
 Перед продолжением обязательно повторно проверить:
@@ -113,12 +113,12 @@ MVP 1.0:
 
 ## 7. Текущий следующий шаг
 
-1. Создать PR из `feature/github-actions-ci` в `dev` и проверить, что GitHub Actions запускает workflow.
-2. Если облачная сборка или тесты упадут, исправить причину в этой же feature-ветке и дождаться зелёного прогона.
-3. После проверки CI и согласованного слияния принять PR в `dev`.
-4. При возможности отдельно запустить локально `./gradlew :app:assembleDebug` (Windows: `gradlew.bat :app:assembleDebug`) и записать результат.
-5. До первой публикации согласовать окончательный `applicationId`.
-6. После закрытия этапа 0 создать `feature/game-engine` от актуальной `dev`.
+1. Дождаться завершения push-triggered CI run #6 на `dev` и проверить его итог.
+2. Если облачная сборка или тесты на `dev` упадут, исправить причину в отдельной fix-ветке от `dev`.
+3. При возможности отдельно запустить локально `./gradlew :app:assembleDebug` (Windows: `gradlew.bat :app:assembleDebug`) и записать результат.
+4. До первой публикации согласовать окончательный `applicationId`.
+5. После фиксации исходной конфигурации и тестирования Domain-движка создать `feature/game-engine` от актуальной `dev`.
+
 
 **Не начинать Room, UI и рекламную интеграцию до завершения и тестирования Domain-движка.**
 ## 8. Как обновлять этот файл после каждой задачи
@@ -150,6 +150,7 @@ MVP 1.0:
 - JDK 17 выбрана на основании требований AGP 9.4; установленная проектом связка Gradle 9.6.0 / AGP 9.4.1 / compileSdk 37 сохранена без изменений.
 - Первые прогоны выявили неверный SDK package id и отсутствие executable-флага у wrapper; исправлено на `platforms;android-37.0` и `chmod +x gradlew`.
 - Итоговый run #5 для PR #2 успешно выполнил `:app:testDebugUnitTest` и `:app:assembleDebug`, загрузил artifact `codebreaker-debug-apk` (11 285 155 bytes), срок хранения до 2027-01-01. [Лог запуска](https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51863233161).
+- После merge PR #2 GitHub Actions автоматически запустил push-triggered run #6 на `dev`; статус при обновлении: in progress. [Открыть запуск](https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51863775292).
 
 ## 11. Текущий CI workflow
 
