@@ -43,13 +43,13 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 ## Этап 1. Игровой движок
 
 Ветка: `feature/game-engine`, создана от актуальной `dev`. PR: [#4 — core game engine](https://github.com/Jaroslav-89/CodeBreaker/pull/4), открыт.
-- [~] Добавлены Domain-модели GameMode, GameStatus, GameSession, Guess и GuessFeedback; CI ожидается.
-- [~] Реализованы CodeValidator и CodeEvaluator; CI ожидается.
-- [~] Реализован TrainingCodeGenerator на SecureRandom + Fisher–Yates; CI ожидается.
-- [~] Реализован DailyCodeGenerator v1 на SHA-256 + xorshift32 + Fisher–Yates; CI ожидается.
-- [~] Добавлены golden-векторы для нескольких дат, включая ведущий ноль; CI ожидается.
-- [~] SubmitGuessUseCase обрабатывает 10 попыток, победу на 4 быках, поражение и запрет ходов после завершения; CI ожидается.
-- [~] Добавлены Unit-тесты evaluator, генераторов и переходов состояния партии; CI ожидается.
+- [x] Добавлены Domain-модели GameMode, GameStatus, GameSession, Guess и GuessFeedback; проверены CI run #13.
+- [x] Реализованы CodeValidator и CodeEvaluator; проверены CI run #13.
+- [x] Реализован TrainingCodeGenerator на SecureRandom + Fisher–Yates; проверен CI run #13.
+- [x] Реализован DailyCodeGenerator v1 на SHA-256 + xorshift32 + Fisher–Yates; проверен CI run #13.
+- [x] Добавлены и успешно выполнены golden-тесты для нескольких дат, включая ведущий ноль (CI run #13).
+- [x] SubmitGuessUseCase обрабатывает 10 попыток, победу на 4 быках, поражение и запрет ходов после завершения; проверен CI run #13.
+- [x] Unit-тесты evaluator, генераторов и переходов состояния партии прошли (CI run #13).
 
 Критерий завершения: тесты игровой логики проходят; Domain не зависит от Android UI, Room или SDK.
 
