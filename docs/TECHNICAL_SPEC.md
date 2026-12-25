@@ -164,32 +164,36 @@ Code Breaker — бесплатная Android-игра в классическу
 | Поле | Тип | Назначение |
 |---|---|---|
 | `id` | TEXT / UUID | Первичный ключ |
+| `session_key` | TEXT UNIQUE | `daily:YYYY-MM-DD` для DAILY; `training:UUID` для TRAINING |
+| `active_training_key` | TEXT nullable UNIQUE | Значение `training:active` только у активной TRAINING-сессии |
 | `mode` | TEXT | DAILY / TRAINING |
 | `challenge_date` | TEXT nullable | YYYY-MM-DD для DAILY |
-| `generator_version` | INTEGER | Версия ежедневного генератора |
-| `secret_code` | TEXT | Секрет партии |
+| `generator_version` | INTEGER | Версия ежедневного генератора (0 для TRAINING) |
+| `secret_code` | TEXT | Секрет партии, сохраняется с ведущими нулями |
 | `status` | TEXT | IN_PROGRESS / WON / LOST / EXPIRED |
 | `attempts_count` | INTEGER | Число отправленных попыток |
-| `started_at` | INTEGER | Unix milliseconds |
-| `finished_at` | INTEGER nullable | Unix milliseconds |
+| `started_at_epoch_ms` | INTEGER | Время начала в Unix milliseconds |
+| `finished_at_epoch_ms` | INTEGER nullable | Время завершения в Unix milliseconds |
 
-Для предотвращения дублирования ежедневных сессий обеспечить уникальность ключа задания. Например, поле `session_key`: `daily:YYYY-MM-DD` для DAILY и UUID для TRAINING с уникальным индексом.
+Уникальный `session_key` гарантирует не более одной DAILY-сессии на дату. Уникальный nullable `active_training_key` гарантирует не более одной активной тренировочной сессии: после WON/LOST поле очищается в той же транзакции, что и обновление статуса.
 
 ### Таблица `guesses`
 
 | Поле | Тип | Назначение |
 |---|---|---|
-| `id` | INTEGER | Первичный ключ |
+| `id` | INTEGER | Автоинкрементный первичный ключ |
 | `session_id` | TEXT | Внешний ключ на game_sessions |
 | `attempt_number` | INTEGER | Номер попытки 1–10 |
 | `guess_code` | TEXT | Отправленная комбинация |
 | `bulls` | INTEGER | Количество быков |
 | `cows` | INTEGER | Количество коров |
-| `created_at` | INTEGER | Unix milliseconds |
+| `created_at_epoch_ms` | INTEGER | Время попытки в Unix milliseconds |
 
 Внешний ключ — с `ON DELETE CASCADE`. Уникальный индекс на `(session_id, attempt_number)`.
 
-Каждая отправка попытки должна сохранять Guess и обновлять GameSession в одной Room-транзакции.
+Каждая отправка попытки должна сохранять Guess и обновлять GameSession в одной Room-транзакции. Если одна запись не сохраняется, обе операции откатываются.
+
+Статистика вычисляется только по статусам `WON` и `LOST`; `IN_PROGRESS` и `EXPIRED` исключаются из всех процентов и агрегатов.
 
 ### DataStore
 
