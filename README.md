@@ -9,6 +9,10 @@
 - До 10 попыток; победа при 4 быках.
 - Room, офлайн-игра, Yandex Mobile Ads Interstitial и AppMetrica.
 
+## Текущий статус разработки
+
+Ветка `feature/game-engine` содержит реализованный Domain-движок и Unit-тесты; PR #4 прошёл облачные тесты и debug-сборку, ожидает слияния в `dev`. Подробности и следующий этап — в [PROJECT_STATE.md](docs/PROJECT_STATE.md) и [ROADMAP.md](docs/ROADMAP.md).
+
 ## Облачная сборка и проверки
 
 GitHub Actions workflow: [`.github/workflows/android-ci.yml`](.github/workflows/android-ci.yml).
