@@ -71,7 +71,7 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 
 **Ветка:** `feature/local-persistence`.  
 **Основа:** актуальный `dev`, commit `3f80608f0421bdad8f1da29c37279cc5565a2c19`.  
-**Последний известный code/config commit ветки:** `c09c30a0cecac1a6bcf6e326112227c333e37e56`; после него открыт PR #5.  
+**Последний известный commit ветки до фикса Robolectric JVM:** `734856d3de6c1bbf1d7f046ffa40c22b18aef6d4`; PR #5 открыт.  
 **PR:** [#5](https://github.com/Jaroslav-89/CodeBreaker/pull/5), открыт в `dev`.  
 **CI:** run #24 на head `15cdeaa...` завершился failure из-за отсутствующего `operator` у timestamp-overload SubmitGuessUseCase. Исправление и транзакционный rollback-тест обновлён commit `479c18a...`; актуальная проверка ожидается.
 
