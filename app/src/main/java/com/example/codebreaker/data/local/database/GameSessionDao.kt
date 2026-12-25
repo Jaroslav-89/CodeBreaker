@@ -13,7 +13,7 @@ interface GameSessionDao {
     suspend fun insert(session: GameSessionEntity): Long
 
     @Update
-    suspend fun update(session: GameSessionEntity)
+    suspend fun update(session: GameSessionEntity): Int
 
     @Query("SELECT * FROM game_sessions WHERE id = :sessionId LIMIT 1")
     suspend fun getById(sessionId: String): GameSessionEntity?

@@ -5,12 +5,19 @@ import com.example.codebreaker.domain.model.GameMode
 import com.example.codebreaker.domain.model.GameSession
 import com.example.codebreaker.domain.model.GameStatus
 import com.example.codebreaker.domain.repository.GameRepository
+import java.time.Clock
 import java.util.UUID
 
 class StartTrainingGameUseCase(
     private val gameRepository: GameRepository,
-    private val trainingCodeGenerator: TrainingCodeGenerator
+    private val trainingCodeGenerator: TrainingCodeGenerator,
+    private val clock: Clock = Clock.systemUTC(),
 ) {
+    /** Starts a new training session or resumes the currently active one. */
+    suspend operator fun invoke(): GameSession =
+        invoke(startedAtEpochMs = clock.millis())
+
+    /** Explicit timestamp overload for deterministic tests. */
     suspend operator fun invoke(startedAtEpochMs: Long): GameSession {
         gameRepository.getActiveTrainingSession()?.let { return it }
 
@@ -22,7 +29,7 @@ class StartTrainingGameUseCase(
             secretCode = trainingCodeGenerator.generate(),
             status = GameStatus.IN_PROGRESS,
             attemptsCount = 0,
-            startedAtEpochMs = startedAtEpochMs
+            startedAtEpochMs = startedAtEpochMs,
         )
         return gameRepository.createTrainingSession(candidate)
     }

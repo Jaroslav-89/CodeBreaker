@@ -10,7 +10,7 @@ val repositoryModule = module {
             database = get(),
             gameSessionDao = get(),
             guessDao = get(),
-            submitGuessUseCase = get()
+            submitGuessCalculator = get(),
         )
     }
 }

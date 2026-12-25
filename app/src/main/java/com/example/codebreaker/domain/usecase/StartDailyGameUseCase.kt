@@ -5,13 +5,27 @@ import com.example.codebreaker.domain.model.GameMode
 import com.example.codebreaker.domain.model.GameSession
 import com.example.codebreaker.domain.model.GameStatus
 import com.example.codebreaker.domain.repository.GameRepository
+import java.time.Clock
 import java.time.LocalDate
+import java.time.ZoneId
 
 class StartDailyGameUseCase(
     private val gameRepository: GameRepository,
-    private val dailyCodeGenerator: DailyCodeGenerator
+    private val dailyCodeGenerator: DailyCodeGenerator,
+    private val clock: Clock = Clock.systemUTC(),
 ) {
-    suspend operator fun invoke(date: LocalDate, startedAtEpochMs: Long): GameSession {
+    /** Starts or resumes today's shared daily game using Europe/Moscow. */
+    suspend operator fun invoke(): GameSession {
+        val now = clock.instant()
+        val date = LocalDate.ofInstant(now, DAILY_TIME_ZONE)
+        return invoke(date = date, startedAtEpochMs = now.toEpochMilli())
+    }
+
+    /** Explicit date/time overload for deterministic tests. */
+    suspend operator fun invoke(
+        date: LocalDate,
+        startedAtEpochMs: Long,
+    ): GameSession {
         gameRepository.expirePreviousDailySessions(date, startedAtEpochMs)
         gameRepository.getDailySession(date)?.let { return it }
 
@@ -24,8 +38,12 @@ class StartDailyGameUseCase(
             secretCode = dailyCodeGenerator.generate(date, version),
             status = GameStatus.IN_PROGRESS,
             attemptsCount = 0,
-            startedAtEpochMs = startedAtEpochMs
+            startedAtEpochMs = startedAtEpochMs,
         )
         return gameRepository.createDailySession(candidate)
+    }
+
+    companion object {
+        val DAILY_TIME_ZONE: ZoneId = ZoneId.of("Europe/Moscow")
     }
 }

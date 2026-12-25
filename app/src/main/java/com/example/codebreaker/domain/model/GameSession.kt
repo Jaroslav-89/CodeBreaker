@@ -17,4 +17,8 @@ data class GameSession(
     val attemptsCount: Int,
     val startedAtEpochMs: Long,
     val finishedAtEpochMs: Long? = null,
-)
+) {
+    companion object {
+        const val MAX_ATTEMPTS = 10
+    }
+}

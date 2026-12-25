@@ -7,19 +7,19 @@ import com.example.codebreaker.data.local.database.GuessDao
 import com.example.codebreaker.data.mapper.ACTIVE_TRAINING_KEY
 import com.example.codebreaker.data.mapper.toDomain
 import com.example.codebreaker.data.mapper.toEntity
+import com.example.codebreaker.domain.engine.SubmitGuessCalculator
 import com.example.codebreaker.domain.model.GameMode
 import com.example.codebreaker.domain.model.GameSession
 import com.example.codebreaker.domain.model.Guess
 import com.example.codebreaker.domain.model.GuessSubmission
 import com.example.codebreaker.domain.repository.GameRepository
-import com.example.codebreaker.domain.usecase.SubmitGuessUseCase
 import java.time.LocalDate
 
 class GameRepositoryImpl(
     private val database: AppDatabase,
     private val gameSessionDao: GameSessionDao,
     private val guessDao: GuessDao,
-    private val submitGuessUseCase: SubmitGuessUseCase
+    private val submitGuessCalculator: SubmitGuessCalculator,
 ) : GameRepository {
 
     override suspend fun getDailySession(date: LocalDate): GameSession? =
@@ -27,11 +27,19 @@ class GameRepositoryImpl(
 
     override suspend fun createDailySession(session: GameSession): GameSession {
         require(session.mode == GameMode.DAILY) { "Expected a DAILY session." }
-        val date = requireNotNull(session.challengeDate) { "Daily session requires a date." }
+        val date = requireNotNull(session.challengeDate) {
+            "Daily session requires a date."
+        }
         val key = dailySessionKey(date)
 
         return database.withTransaction {
+            // Keep expiry and daily-session creation atomic for racing starts.
+            gameSessionDao.expirePreviousDailySessions(
+                currentDate = date.toString(),
+                expiredAtEpochMs = session.startedAtEpochMs,
+            )
             gameSessionDao.getBySessionKey(key)?.let { return@withTransaction it.toDomain() }
+
             val insertedId = gameSessionDao.insert(session.toEntity(sessionKey = key))
             if (insertedId == -1L) {
                 val existing = gameSessionDao.getBySessionKey(key)
@@ -50,7 +58,9 @@ class GameRepositoryImpl(
 
     override suspend fun createTrainingSession(session: GameSession): GameSession {
         require(session.mode == GameMode.TRAINING) { "Expected a TRAINING session." }
-        require(session.challengeDate == null) { "Training session cannot have a challenge date." }
+        require(session.challengeDate == null) {
+            "Training session cannot have a challenge date."
+        }
 
         return database.withTransaction {
             gameSessionDao.getActiveTraining(ACTIVE_TRAINING_KEY)?.let {
@@ -78,32 +88,36 @@ class GameRepositoryImpl(
     override suspend fun submitGuess(
         sessionId: String,
         guessCode: String,
-        submittedAtEpochMs: Long
+        submittedAtEpochMs: Long,
     ): GuessSubmission = database.withTransaction {
         val persistedSession = requireNotNull(gameSessionDao.getById(sessionId)) {
             "Game session '$sessionId' does not exist."
         }
-        val submission = submitGuessUseCase(
+        val submission = submitGuessCalculator.calculate(
             session = persistedSession.toDomain(),
             guessCode = guessCode,
-            createdAtEpochMs = submittedAtEpochMs
+            submittedAtEpochMs = submittedAtEpochMs,
         )
 
         // If either write fails, Room rolls back both changes.
-        guessDao.insert(submission.guess.toEntity())
-        gameSessionDao.update(
+        val persistedGuessId = guessDao.insert(submission.guess.toEntity())
+        val updatedRows = gameSessionDao.update(
             submission.updatedSession.toEntity(sessionKey = persistedSession.sessionKey)
         )
-        submission
+        check(updatedRows == 1) {
+            "Expected to update one game session, but updated $updatedRows."
+        }
+
+        submission.copy(guess = submission.guess.copy(id = persistedGuessId))
     }
 
     override suspend fun expirePreviousDailySessions(
         currentDate: LocalDate,
-        expiredAtEpochMs: Long
+        expiredAtEpochMs: Long,
     ): Int = database.withTransaction {
         gameSessionDao.expirePreviousDailySessions(
             currentDate = currentDate.toString(),
-            expiredAtEpochMs = expiredAtEpochMs
+            expiredAtEpochMs = expiredAtEpochMs,
         )
     }
 
