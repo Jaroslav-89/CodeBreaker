@@ -3,7 +3,7 @@ package com.example.codebreaker.domain.repository
 import com.example.codebreaker.domain.model.GameMode
 import com.example.codebreaker.domain.model.GameSession
 import com.example.codebreaker.domain.model.Guess
-import com.example.codebreaker.domain.usecase.GuessSubmission
+import com.example.codebreaker.domain.model.GuessSubmission
 import java.time.LocalDate
 
 interface GameRepository {

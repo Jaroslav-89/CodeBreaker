@@ -19,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -92,6 +93,21 @@ class GameRepositoryImplTest {
         assertEquals(1, guesses.size)
         assertEquals(result.guess.guessCode, guesses.single().guessCode)
         assertEquals(GameStatus.WON, persisted?.status)
+    }
+
+    @Test
+    fun invalidGuessDoesNotPersistTheSessionOrGuess() = runBlocking {
+        val session = StartTrainingGameUseCase(repository, TrainingCodeGenerator())(1_000L)
+
+        try {
+            repository.submitGuess(session.id, "1123", 2_000L)
+            fail("Invalid guess should fail before persistence.")
+        } catch (_: IllegalArgumentException) {
+            // Expected: the repository transaction is rolled back.
+        }
+
+        assertEquals(0, repository.getSession(session.id)?.attemptsCount)
+        assertTrue(repository.getGuesses(session.id).isEmpty())
     }
 
     @Test

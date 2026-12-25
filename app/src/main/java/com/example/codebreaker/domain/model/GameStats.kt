@@ -15,6 +15,10 @@ data class GameStats(
         require(wins + losses == completedGames)
         require(winRatePercent in 0.0..100.0)
         require(averageAttemptsToWin == null || averageAttemptsToWin >= 1.0)
-        require(bestAttemptsToWin == null || bestAttemptsToWin in 1..GameSession.MAX_ATTEMPTS)
+        require(bestAttemptsToWin == null || bestAttemptsToWin in 1..MAX_ATTEMPTS)
+    }
+
+    private companion object {
+        const val MAX_ATTEMPTS = 10
     }
 }

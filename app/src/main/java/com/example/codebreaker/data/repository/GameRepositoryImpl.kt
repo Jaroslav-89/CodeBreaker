@@ -10,8 +10,8 @@ import com.example.codebreaker.data.mapper.toEntity
 import com.example.codebreaker.domain.model.GameMode
 import com.example.codebreaker.domain.model.GameSession
 import com.example.codebreaker.domain.model.Guess
+import com.example.codebreaker.domain.model.GuessSubmission
 import com.example.codebreaker.domain.repository.GameRepository
-import com.example.codebreaker.domain.usecase.GuessSubmission
 import com.example.codebreaker.domain.usecase.SubmitGuessUseCase
 import java.time.LocalDate
 
@@ -86,8 +86,9 @@ class GameRepositoryImpl(
         val submission = submitGuessUseCase(
             session = persistedSession.toDomain(),
             guessCode = guessCode,
-            submittedAtEpochMs = submittedAtEpochMs
+            createdAtEpochMs = submittedAtEpochMs
         )
+
         // If either write fails, Room rolls back both changes.
         guessDao.insert(submission.guess.toEntity())
         gameSessionDao.update(

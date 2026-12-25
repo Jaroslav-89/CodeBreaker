@@ -4,18 +4,19 @@ import com.example.codebreaker.domain.engine.CodeEvaluator
 import com.example.codebreaker.domain.model.GameSession
 import com.example.codebreaker.domain.model.GameStatus
 import com.example.codebreaker.domain.model.Guess
+import com.example.codebreaker.domain.model.GuessSubmission
 
 /**
  * Applies one guess to an in-memory domain session.
  *
  * Persistence and the atomic Room transaction are intentionally left to the
- * repository layer added in the local-persistence stage.
+ * repository layer.
  */
 class SubmitGuessUseCase {
     operator fun invoke(
         session: GameSession,
         guessCode: String,
-        createdAtEpochMs: Long,
+        createdAtEpochMs: Long
     ): GuessSubmission {
         check(session.status == GameStatus.IN_PROGRESS) {
             "A guess can only be submitted while the session is in progress."
@@ -26,7 +27,7 @@ class SubmitGuessUseCase {
 
         val feedback = CodeEvaluator.evaluate(
             secretCode = session.secretCode,
-            guessCode = guessCode,
+            guessCode = guessCode
         )
         val attemptNumber = session.attemptsCount + 1
         val newStatus = when {
@@ -41,7 +42,7 @@ class SubmitGuessUseCase {
             guessCode = guessCode,
             bulls = feedback.bulls,
             cows = feedback.cows,
-            createdAtEpochMs = createdAtEpochMs,
+            createdAtEpochMs = createdAtEpochMs
         )
         val updatedSession = session.copy(
             attemptsCount = attemptNumber,
@@ -50,12 +51,12 @@ class SubmitGuessUseCase {
                 null
             } else {
                 createdAtEpochMs
-            },
+            }
         )
 
         return GuessSubmission(
             updatedSession = updatedSession,
-            guess = guess,
+            guess = guess
         )
     }
 
@@ -64,12 +65,3 @@ class SubmitGuessUseCase {
         const val CODE_LENGTH = 4
     }
 }
-
-/**
- * Domain result used by the persistence layer to store the guess and updated
- * session in a single transaction.
- */
-data class GuessSubmission(
-    val updatedSession: GameSession,
-    val guess: Guess,
-)
