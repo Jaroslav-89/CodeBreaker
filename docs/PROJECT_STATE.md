@@ -33,7 +33,7 @@ MVP 1.0:
 - Ветка содержит `.github/workflows/android-ci.yml`: запуск на push в `dev`/`master`, PR в эти ветки и вручную; JDK 17; Android SDK Platform 37; Unit-тесты; debug APK artifact.
 - PR #2 — [ci: add cloud Android build and unit tests](https://github.com/Jaroslav-89/CodeBreaker/pull/2) — направлен в `dev`, ожидает слияния.
 - GitHub Actions run #5 успешно завершился для PR #2: [результат](https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51863233161); `:app:testDebugUnitTest`, `:app:assembleDebug` и upload artifact — success.
-- До успешного первого облачного прогона нельзя считать CI-проверку подтверждённой.
+- Первый успешный облачный прогон CI: run #5 для PR #2; Unit-тесты, debug-сборка и загрузка APK завершились успешно.
 - Исходная debug-сборка локально разработчиком пока не запускалась.
 - Не полагаться на SHA из старых сообщений: всегда получать актуальный HEAD непосредственно из GitHub.
 
@@ -65,7 +65,7 @@ MVP 1.0:
 - [x] Создан workflow `.github/workflows/android-ci.yml` в `feature/github-actions-ci`.
 - [x] Выбрана JDK 17: это минимальная версия JDK для Android Gradle Plugin 9.4.
 - [x] Workflow устанавливает Android SDK Platform 37.0 (`platforms;android-37.0`) и Build Tools 36.0.0, запускает `:app:testDebugUnitTest` и `:app:assembleDebug`, затем публикует debug APK как артефакт на 7 дней.
-- [ ] Первый запуск остановился на неверном SDK package id (`platforms;android-37`); второй подтвердил установку SDK 37.0, но обнаружил, что `gradlew` не executable на Linux. Workflow исправлен: `platforms;android-37.0` и `chmod +x gradlew`; требуется успешный повторный прогон.
+- [x] Исправлены проблемы первых прогонов (`platforms;android-37.0` вместо `android-37` и `chmod +x gradlew`); итоговый CI run #5 завершился успешно.
 ## 4. Что ещё НЕ сделано
 
 - [x] Успешный запуск GitHub Actions CI для PR в `dev`: run #5 завершился success, включая unit-тесты, debug APK и публикацию artifact.
@@ -162,7 +162,7 @@ MVP 1.0:
 
 Проверки:
 - JDK 17 (Temurin);
-- Android SDK Platform 37 и Build Tools 36.0.0;
+- Android SDK Platform 37.0 (`platforms;android-37.0`) и Build Tools 36.0.0;
 - `./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug`;
 - перед сборкой выполняется `chmod +x gradlew`, так как Git-режим wrapper в исходном шаблоне не содержит executable-флаг;
 - загрузка `app/build/outputs/apk/debug/app-debug.apk` как artifact `codebreaker-debug-apk` на 7 дней.
