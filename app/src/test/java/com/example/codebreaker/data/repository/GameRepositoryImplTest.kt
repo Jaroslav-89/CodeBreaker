@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.codebreaker.data.local.database.AppDatabase
+import com.example.codebreaker.data.local.entity.GuessEntity
 import com.example.codebreaker.domain.engine.DailyCodeGenerator
 import com.example.codebreaker.domain.engine.SubmitGuessCalculator
 import com.example.codebreaker.domain.engine.TrainingCodeGenerator
@@ -139,6 +140,37 @@ class GameRepositoryImplTest {
 
         assertEquals(0, repository.getSession(session.id)?.attemptsCount)
         assertTrue(repository.getGuesses(session.id).isEmpty())
+    }
+
+    @Test
+    fun duplicateAttemptConflictRollsBackSessionUpdate() = runBlocking {
+        val session = StartTrainingGameUseCase(repository, TrainingCodeGenerator())(1_000L)
+        database.guessDao().insert(
+            GuessEntity(
+                sessionId = session.id,
+                attemptNumber = 1,
+                guessCode = "0123",
+                bulls = 0,
+                cows = 0,
+                createdAtEpochMs = 1_500L,
+            )
+        )
+
+        try {
+            repository.submitGuess(
+                sessionId = session.id,
+                guessCode = session.secretCode,
+                submittedAtEpochMs = 2_000L,
+            )
+            fail("A duplicate attempt number must abort the Room transaction.")
+        } catch (_: android.database.sqlite.SQLiteConstraintException) {
+            // Expected: the unique attempt index aborts the transaction.
+        }
+
+        assertEquals(0, repository.getSession(session.id)?.attemptsCount)
+        val storedGuesses = repository.getGuesses(session.id)
+        assertEquals(1, storedGuesses.size)
+        assertEquals("0123", storedGuesses.single().guessCode)
     }
 
     @Test
