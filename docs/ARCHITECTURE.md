@@ -272,6 +272,21 @@ Koin модули:
 - экраны победы/поражения;
 - поведение при повороте/пересоздании Activity.
 
-## 11. Принцип реализации
+## 11. Реализация локального хранения
+
+В ветке `feature/local-persistence` подготовлена первая реализация Room:
+- `GameSessionEntity` хранит режим/статус строкой, дату задания ISO-8601, секрет как TEXT и timestamps в epoch milliseconds.
+- Уникальный `session_key` защищает одну DAILY-сессию на дату (`daily:YYYY-MM-DD`).
+- Уникальный nullable `active_training_key` со значением `training:active` допускает только одну активную тренировочную сессию; после WON/LOST ключ становится NULL.
+- `GuessEntity` ссылается на `GameSessionEntity` через foreign key с `ON DELETE CASCADE`; уникальная пара `session_id + attempt_number` не допускает повтор номера попытки.
+- `GameRepositoryImpl.submitGuess` читает актуальную сессию, вызывает Domain `SubmitGuessUseCase`, вставляет Guess и обновляет GameSession в одном `RoomDatabase.withTransaction`. Любая ошибка одной из записей откатывает обе.
+- DAILY-сессии прошлых дат, оставшиеся `IN_PROGRESS`, переводятся в `EXPIRED`; статистика выбирает только `WON/LOST`.
+- Room schema экспортируется через KSP в `app/schemas`; generated JSON нужно сохранить в репозитории после CI.
+
+UseCase-границы: `StartDailyGameUseCase`, `StartTrainingGameUseCase`, `GetActiveGameUseCase`, `ExpirePreviousDailyGameUseCase` и `GetGameStatsUseCase`. Koin-модули разделены на Domain, Database и Repository.
+
+Проверки этой реализации пока ожидают CI PR Stage 2; не считать её принятой до успешной сборки и repository-тестов.
+
+## 12. Принцип реализации
 
 Не создавать весь список файлов авансом. Реализовывать вертикальными небольшими этапами: тестируемый domain → data/persistence → UI → SDK. Каждая feature-ветка должна иметь ограниченный объём и понятные критерии приёмки.
