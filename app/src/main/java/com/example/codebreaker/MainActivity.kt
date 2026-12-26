@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
             startTrainingGameUseCase = koin.get(),
             getActiveTrainingGameUseCase = koin.get(),
             getTodayDailyGameUseCase = koin.get(),
+            expirePreviousDailyGameUseCase = koin.get(),
             getGameHistoryUseCase = koin.get(),
             getGameStatsUseCase = koin.get(),
             submitGuessUseCase = koin.get(),

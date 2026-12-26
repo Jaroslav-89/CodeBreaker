@@ -19,16 +19,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Intent
 import com.example.codebreaker.domain.model.GameMode
 import com.example.codebreaker.domain.model.GameSession
 import com.example.codebreaker.domain.model.GameStatus
+import com.example.codebreaker.domain.model.Guess
+import com.example.codebreaker.presentation.game.GuessHistoryContent
 import com.example.codebreaker.ui.theme.CyberBackground
 import com.example.codebreaker.ui.theme.CyberOutline
 import com.example.codebreaker.ui.theme.CyberSurface
@@ -40,9 +48,12 @@ import com.example.codebreaker.ui.theme.NeonPink
 @Composable
 fun ResultScreen(
     session: GameSession,
+    guesses: List<Guess>,
     onNewTraining: () -> Unit,
     onHome: () -> Unit,
 ) {
+    val context = LocalContext.current
+    var isHistoryVisible by remember { mutableStateOf(false) }
     val won = session.status == GameStatus.WON
     val accent = if (won) NeonGreen else NeonPink
 
@@ -94,6 +105,41 @@ fun ResultScreen(
                     text = "Попыток использовано: " + session.attemptsCount,
                     color = CyberText,
                 )
+            }
+        }
+
+        // Temporary diagnostic action; keep until gameplay behavior is accepted.
+        OutlinedButton(
+            onClick = { isHistoryVisible = !isHistoryVisible },
+            modifier = Modifier.fillMaxWidth(),
+            border = BorderStroke(1.dp, CyberOutline),
+        ) {
+            Text(
+                text = if (isHistoryVisible) "СКРЫТЬ ИСТОРИЮ" else "ИСТОРИЯ ПОПЫТОК",
+                color = NeonCyan,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
+        if (isHistoryVisible) {
+            GuessHistoryContent(guesses = guesses)
+        }
+
+        if (won) {
+            OutlinedButton(
+                onClick = {
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, buildResultShareText(session))
+                    }
+                    context.startActivity(
+                        Intent.createChooser(sendIntent, "Поделиться результатом"),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, NeonGreen),
+            ) {
+                Text("ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ", color = NeonGreen, fontWeight = FontWeight.Bold)
             }
         }
 

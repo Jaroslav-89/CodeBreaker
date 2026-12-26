@@ -10,6 +10,7 @@ import com.example.codebreaker.domain.usecase.GetActiveTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.GetGameHistoryUseCase
 import com.example.codebreaker.domain.usecase.GetGameStatsUseCase
 import com.example.codebreaker.domain.usecase.GetTodayDailyGameUseCase
+import com.example.codebreaker.domain.usecase.ExpirePreviousDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.SubmitGuessUseCase
@@ -25,6 +26,7 @@ class GameViewModel(
     private val startTrainingGameUseCase: StartTrainingGameUseCase,
     private val getActiveTrainingGameUseCase: GetActiveTrainingGameUseCase,
     private val getTodayDailyGameUseCase: GetTodayDailyGameUseCase,
+    private val expirePreviousDailyGameUseCase: ExpirePreviousDailyGameUseCase,
     private val getGameHistoryUseCase: GetGameHistoryUseCase,
     private val getGameStatsUseCase: GetGameStatsUseCase,
     private val submitGuessUseCase: SubmitGuessUseCase,
@@ -226,6 +228,7 @@ class GameViewModel(
 
         viewModelScope.launch {
             try {
+                expirePreviousDailyGameUseCase()
                 val activeTraining = getActiveTrainingGameUseCase()
                 val todayDaily = getTodayDailyGameUseCase()
                 val stats = getGameStatsUseCase()
@@ -264,6 +267,7 @@ class GameViewModelFactory(
     private val startTrainingGameUseCase: StartTrainingGameUseCase,
     private val getActiveTrainingGameUseCase: GetActiveTrainingGameUseCase,
     private val getTodayDailyGameUseCase: GetTodayDailyGameUseCase,
+    private val expirePreviousDailyGameUseCase: ExpirePreviousDailyGameUseCase,
     private val getGameHistoryUseCase: GetGameHistoryUseCase,
     private val getGameStatsUseCase: GetGameStatsUseCase,
     private val submitGuessUseCase: SubmitGuessUseCase,
@@ -279,6 +283,7 @@ class GameViewModelFactory(
             startTrainingGameUseCase = startTrainingGameUseCase,
             getActiveTrainingGameUseCase = getActiveTrainingGameUseCase,
             getTodayDailyGameUseCase = getTodayDailyGameUseCase,
+            expirePreviousDailyGameUseCase = expirePreviousDailyGameUseCase,
             getGameHistoryUseCase = getGameHistoryUseCase,
             getGameStatsUseCase = getGameStatsUseCase,
             submitGuessUseCase = submitGuessUseCase,

@@ -14,6 +14,7 @@ import com.example.codebreaker.domain.usecase.GetActiveTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.GetGameHistoryUseCase
 import com.example.codebreaker.domain.usecase.GetGameStatsUseCase
 import com.example.codebreaker.domain.usecase.GetTodayDailyGameUseCase
+import com.example.codebreaker.domain.usecase.ExpirePreviousDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.SubmitGuessUseCase
@@ -101,6 +102,59 @@ class GameViewModelTest {
         assertEquals(secret, state.guesses.single().guessCode)
         assertEquals(1, state.session?.attemptsCount)
         assertEquals(1, repository.getGuesses(requireNotNull(state.session).id).size)
+    }
+
+    @Test
+    fun resultRetainsEverySubmittedGuessForTheHistoryButton() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.startTrainingGame()
+        advanceUntilIdle()
+
+        val secret = requireNotNull(viewModel.uiState.value.session).secretCode
+        val wrongGuess = secret[1].toString() + secret[0] + secret.substring(2)
+
+        wrongGuess.forEach(viewModel::addDigit)
+        viewModel.submitGuess()
+        advanceUntilIdle()
+        assertEquals(GameRoute.GAME, viewModel.uiState.value.route)
+
+        secret.forEach(viewModel::addDigit)
+        viewModel.submitGuess()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(GameRoute.RESULT, state.route)
+        assertEquals(2, state.guesses.size)
+        assertEquals(listOf(1, 2), state.guesses.map { it.attemptNumber })
+        assertEquals(wrongGuess, state.guesses[0].guessCode)
+        assertEquals(secret, state.guesses[1].guessCode)
+    }
+
+    @Test
+    fun homeRefreshExpiresPreviousDailySessions() = runTest {
+        val yesterday = LocalDate.parse("2026-12-25")
+        val oldSession = GameSession(
+            id = "daily:$yesterday",
+            mode = GameMode.DAILY,
+            challengeDate = yesterday,
+            generatorVersion = 1,
+            secretCode = "1234",
+            status = GameStatus.IN_PROGRESS,
+            attemptsCount = 2,
+            startedAtEpochMs = 1L,
+        )
+        repository.createDailySession(oldSession)
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals(
+            GameStatus.EXPIRED,
+            repository.getDailySession(yesterday)?.status,
+        )
+        assertEquals(null, repository.getDailySession(LocalDate.parse("2026-12-26")))
+        assertEquals(GameRoute.HOME, viewModel.uiState.value.route)
     }
 
     @Test
@@ -236,6 +290,7 @@ class GameViewModelTest {
             startTrainingGameUseCase = StartTrainingGameUseCase(repository, TrainingCodeGenerator(), clock),
             getActiveTrainingGameUseCase = GetActiveTrainingGameUseCase(repository),
             getTodayDailyGameUseCase = GetTodayDailyGameUseCase(repository, clock),
+            expirePreviousDailyGameUseCase = ExpirePreviousDailyGameUseCase(repository, clock),
             getGameHistoryUseCase = GetGameHistoryUseCase(repository),
             getGameStatsUseCase = GetGameStatsUseCase(repository),
             submitGuessUseCase = SubmitGuessUseCase(repository, clock),

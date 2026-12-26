@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,9 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -34,7 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.codebreaker.domain.model.GameMode
-import com.example.codebreaker.domain.model.Guess
 import com.example.codebreaker.ui.theme.CyberBackground
 import com.example.codebreaker.ui.theme.CyberOutline
 import com.example.codebreaker.ui.theme.CyberSurface
@@ -55,15 +53,23 @@ fun GameScreen(
     val session = state.session ?: return
     val isDaily = session.mode == GameMode.DAILY
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberBackground)
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .navigationBarsPadding(),
     ) {
+        val compactLayout = maxHeight < 520.dp
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    horizontal = if (compactLayout) 12.dp else 20.dp,
+                    vertical = if (compactLayout) 2.dp else 12.dp,
+                ),
+            verticalArrangement = Arrangement.spacedBy(if (compactLayout) 4.dp else 8.dp),
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -82,7 +88,7 @@ fun GameScreen(
 
         Text(
             text = if (isDaily) "ВЗЛОМ КОДА" else "ТРЕНИРОВОЧНАЯ СЕССИЯ",
-            style = MaterialTheme.typography.headlineMedium,
+            style = if (compactLayout) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
             color = CyberText,
         )
         Text(
@@ -94,6 +100,7 @@ fun GameScreen(
         CurrentCodePanel(
             input = state.currentInput,
             accent = if (isDaily) NeonCyan else NeonGreen,
+            compactLayout = compactLayout,
         )
 
         NumberPad(
@@ -101,12 +108,13 @@ fun GameScreen(
             enabled = !state.isBusy,
             onDigit = onAddDigit,
             onDelete = onDelete,
+            compactLayout = compactLayout,
         )
 
         Button(
             onClick = onSubmit,
             enabled = state.canSubmit,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
+            modifier = Modifier.fillMaxWidth().height(if (compactLayout) 38.dp else 50.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = NeonGreen,
                 contentColor = Color(0xFF061910),
@@ -130,22 +138,28 @@ fun GameScreen(
         GuessHistory(
             guesses = state.guesses,
             modifier = Modifier.weight(1f),
+            autoScrollToLatest = true,
         )
+        }
     }
 }
 
 @Composable
-private fun CurrentCodePanel(input: String, accent: Color) {
+private fun CurrentCodePanel(input: String, accent: Color, compactLayout: Boolean) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = CyberSurface),
         border = BorderStroke(1.dp, accent.copy(alpha = 0.6f)),
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(if (compactLayout) 8.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compactLayout) 4.dp else 8.dp),
         ) {
-            Text("ТВОЯ КОМБИНАЦИЯ", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Text(
+                "ТВОЯ КОМБИНАЦИЯ",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = if (compactLayout) 10.sp else 12.sp,
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -155,7 +169,7 @@ private fun CurrentCodePanel(input: String, accent: Color) {
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
+                            .height(if (compactLayout) 36.dp else 50.dp)
                             .background(CyberSurfaceRaised, RoundedCornerShape(10.dp))
                             .border(1.dp, CyberOutline, RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center,
@@ -180,19 +194,27 @@ private fun NumberPad(
     enabled: Boolean,
     onDigit: (Char) -> Unit,
     onDelete: () -> Unit,
+    compactLayout: Boolean,
 ) {
-    val rows = listOf(
-        listOf("1", "2", "3"),
-        listOf("4", "5", "6"),
-        listOf("7", "8", "9"),
-        listOf("", "0", "⌫"),
-    )
+    val rows = if (compactLayout) {
+        listOf(
+            listOf("1", "2", "3", "4", "5"),
+            listOf("6", "7", "8", "9", "0", "⌫"),
+        )
+    } else {
+        listOf(
+            listOf("1", "2", "3"),
+            listOf("4", "5", "6"),
+            listOf("7", "8", "9"),
+            listOf("", "0", "⌫"),
+        )
+    }
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (compactLayout) 4.dp else 6.dp)) {
         rows.forEach { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 4.dp else 8.dp),
             ) {
                 row.forEach { key ->
                     if (key.isEmpty()) {
@@ -209,94 +231,20 @@ private fun NumberPad(
                                 if (isDelete) onDelete() else onDigit(key.first())
                             },
                             enabled = canUse,
-                            modifier = Modifier.weight(1f).height(46.dp),
+                            modifier = Modifier.weight(1f).height(if (compactLayout) 34.dp else 46.dp),
                             shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(1.dp, CyberOutline),
                         ) {
                             Text(
                                 text = key,
                                 color = if (isDelete) NeonPink else CyberText,
-                                fontSize = 20.sp,
+                                fontSize = if (compactLayout) 16.sp else 20.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun GuessHistory(
-    guesses: List<Guess>,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = "ИСТОРИЯ ПОПЫТОК",
-            color = NeonCyan,
-            style = MaterialTheme.typography.titleMedium,
-            letterSpacing = 1.5.sp,
-        )
-
-        if (guesses.isEmpty()) {
-            Text(
-                text = "Здесь появятся твои комбинации и подсказки.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        } else {
-            guesses.forEach { guess ->
-                GuessHistoryRow(guess = guess)
-            }
-        }
-    }
-}
-
-@Composable
-private fun GuessHistoryRow(guess: Guess) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = CyberSurface),
-        border = BorderStroke(1.dp, CyberOutline),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = guess.attemptNumber.toString().padStart(2, '0'),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 12.sp,
-            )
-            Text(
-                text = guess.guessCode,
-                color = CyberText,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = guess.bulls.toString() + " бык.",
-                color = NeonGreen,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
-            )
-            Text(
-                text = guess.cows.toString() + " кор.",
-                color = NeonCyan,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
-            )
         }
     }
 }

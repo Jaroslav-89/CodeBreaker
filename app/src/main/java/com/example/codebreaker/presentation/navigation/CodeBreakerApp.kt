@@ -49,6 +49,7 @@ fun CodeBreakerApp(
             if (session != null) {
                 ResultScreen(
                     session = session,
+                    guesses = state.guesses,
                     onNewTraining = onStartTraining,
                     onHome = onHome,
                 )

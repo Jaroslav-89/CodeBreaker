@@ -28,6 +28,6 @@ val domainModule = module {
     factory { GetActiveTrainingGameUseCase(get()) }
     factory { GetGameHistoryUseCase(get()) }
     factory { GetTodayDailyGameUseCase(get(), get()) }
-    factory { ExpirePreviousDailyGameUseCase(get()) }
+    factory { ExpirePreviousDailyGameUseCase(get(), get()) }
     factory { GetGameStatsUseCase(get()) }
 }
