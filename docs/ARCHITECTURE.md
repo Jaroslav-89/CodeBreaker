@@ -310,10 +310,11 @@ Room schema v1 экспортирована Room Gradle Plugin и зафикси
 - ViewModel зависит только от UseCase: `StartDailyGameUseCase`, `StartTrainingGameUseCase`, `GetActiveTrainingGameUseCase`, `GetGameHistoryUseCase`, `GetGameStatsUseCase`, `SubmitGuessUseCase`. Прямого обращения presentation к DAO или Repository нет.
 - `GetGameHistoryUseCase` изолирует загрузку истории от инфраструктурного Repository API.
 - `GetTodayDailyGameUseCase` читает сохранённую DAILY-сессию текущей даты по часовому поясу `Europe/Moscow`, не создавая новую запись. Он обеспечивает корректные состояния карточки: доступно, продолжить, выполнено.
-- `HomeScreen` показывает ежедневный режим, тренировку с возможностью продолжить активную сессию и краткую статистику.
+- `HomeScreen` показывает ежедневный режим, тренировку с возможностью продолжить активную сессию и краткую статистику; отдельный переход открывает подробные показатели.
 - `GameScreen` отображает четыре цифры, экранную цифровую клавиатуру, удаление последней цифры и историю с результатом каждой попытки.
 - `ResultScreen` показывает секрет только после WON/LOST; незавершённая сессия не раскрывает секрет через результат. Содержимое вертикально прокручивается для landscape/коротких экранов и увеличенного системного шрифта.
-- `CodeBreakerApp` связывает HOME/GAME/RESULT; системный Back поглощается в активной игровой сессии и не меняет маршрут, пока ViewModel сохраняет ход. `MainActivity` использует Activity-scoped ViewModel.
+- `StatisticsScreen` показывает общие, DAILY и TRAINING агрегаты: completed games, wins, losses, win rate, average attempts to win и best attempts to win. ViewModel загружает их через `GetGameStatsUseCase`, передавая `GameMode`, без новых DAO-зависимостей в presentation.
+- `CodeBreakerApp` связывает HOME/GAME/RESULT/STATISTICS; системный Back поглощается в активной игровой сессии и не меняет маршрут, пока ViewModel сохраняет ход. `MainActivity` использует Activity-scoped ViewModel.
 - Ввод ограничивает повторные цифры и длину четыре символа; окончательная валидация и переходы статусов остаются в Domain/Data.
 - Экраны используют системные status/navigation insets и вертикальную прокрутку; компактные устройства всё ещё требуют ручной проверки.
 - ViewModel Unit-тесты покрывают блокировку дублирующей цифры, удаление символа и сохранение выигрышного хода.
@@ -322,3 +323,6 @@ Room schema v1 экспортирована Room Gradle Plugin и зафикси
 
 
 Code Review PR #6 выявил три P2 и исправления добавлены в последующий commit: pending game writes нельзя покинуть системной кнопкой Back; экран результата прокручивается; главная карточка DAILY отражает состояние сегодняшней сессии. CI run #41 успешно проверил предыдущий UI commit `06331be`; актуальные исправления и тесты требуют отдельного зелёного CI run.
+
+
+Экран подробной статистики и ViewModel-проверка агрегации по DAILY/TRAINING добавлены после успешного run #43. Новый CI должен проверить текущий head с этим экраном; ручной UI acceptance ещё не выполнялся.

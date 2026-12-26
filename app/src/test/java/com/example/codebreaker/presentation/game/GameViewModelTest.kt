@@ -6,7 +6,6 @@ import com.example.codebreaker.domain.engine.SubmitGuessCalculator
 import com.example.codebreaker.domain.engine.TrainingCodeGenerator
 import com.example.codebreaker.domain.model.GameMode
 import com.example.codebreaker.domain.model.GameSession
-import com.example.codebreaker.domain.model.GameStats
 import com.example.codebreaker.domain.model.GameStatus
 import com.example.codebreaker.domain.model.Guess
 import com.example.codebreaker.domain.model.GuessSubmission
@@ -132,6 +131,42 @@ class GameViewModelTest {
         assertEquals(GameStatus.WON, viewModel.uiState.value.dailySession?.status)
         assertEquals("ВЫПОЛНЕНО", viewModel.uiState.value.dailyActionLabel)
         assertFalse(viewModel.uiState.value.canOpenDaily)
+    }
+
+    @Test
+    fun statisticsLoadsOverallAndModeSpecificResults() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.startTrainingGame()
+        advanceUntilIdle()
+        val trainingSecret = requireNotNull(viewModel.uiState.value.session).secretCode
+        trainingSecret.forEach(viewModel::addDigit)
+        viewModel.submitGuess()
+        advanceUntilIdle()
+        viewModel.returnHome()
+        advanceUntilIdle()
+
+        viewModel.startDailyGame()
+        advanceUntilIdle()
+        val dailySecret = requireNotNull(viewModel.uiState.value.session).secretCode
+        dailySecret.forEach(viewModel::addDigit)
+        viewModel.submitGuess()
+        advanceUntilIdle()
+        viewModel.returnHome()
+        advanceUntilIdle()
+
+        viewModel.openStatistics()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(GameRoute.STATISTICS, state.route)
+        assertEquals(2, state.stats.completedGames)
+        assertEquals(2, state.stats.wins)
+        assertEquals(1, state.dailyStats.completedGames)
+        assertEquals(1, state.dailyStats.wins)
+        assertEquals(1, state.trainingStats.completedGames)
+        assertEquals(1, state.trainingStats.wins)
     }
 
     @Test
