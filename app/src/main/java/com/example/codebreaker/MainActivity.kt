@@ -4,11 +4,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
@@ -60,6 +62,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             CodeBreakerTheme {
                 val state by gameViewModel.uiState.collectAsState()
+                val targetOrientation = if (state.route == com.example.codebreaker.presentation.game.GameRoute.GAME) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+
+                SideEffect {
+                    if (requestedOrientation != targetOrientation) {
+                        requestedOrientation = targetOrientation
+                    }
+                }
+
                 CodeBreakerApp(
                     state = state,
                     onStartDaily = gameViewModel::startDailyGame,
