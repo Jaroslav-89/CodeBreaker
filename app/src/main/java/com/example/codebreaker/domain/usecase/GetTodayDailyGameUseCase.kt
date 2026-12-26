@@ -4,20 +4,20 @@ import com.example.codebreaker.domain.model.GameSession
 import com.example.codebreaker.domain.repository.GameRepository
 import java.time.Clock
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
- * Returns today's persisted daily session without creating a new challenge.
- *
- * The challenge date follows the same Europe/Moscow boundary as
- * StartDailyGameUseCase so the home card always reflects the actual daily game.
+ * Returns today's persisted daily session without creating a new record.
+ * The date uses the current device time zone at the moment of this call.
  */
 class GetTodayDailyGameUseCase(
     private val gameRepository: GameRepository,
     private val clock: Clock = Clock.systemUTC(),
+    private val zoneIdProvider: () -> ZoneId = { ZoneId.systemDefault() },
 ) {
     suspend operator fun invoke(): GameSession? {
         val today = clock.instant()
-            .atZone(StartDailyGameUseCase.DAILY_TIME_ZONE)
+            .atZone(zoneIdProvider())
             .toLocalDate()
         return gameRepository.getDailySession(today)
     }
