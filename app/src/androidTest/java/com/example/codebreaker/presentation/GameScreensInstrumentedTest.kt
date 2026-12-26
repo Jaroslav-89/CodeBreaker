@@ -86,6 +86,60 @@ class GameScreensInstrumentedTest {
     }
 
     @Test
+    fun ultraShortGameViewportCanScrollToSubmitAction() {
+        val activeSession = GameSession(
+            id = "training:ultra-compact-ui",
+            mode = GameMode.TRAINING,
+            challengeDate = null,
+            generatorVersion = 0,
+            secretCode = "9876",
+            status = GameStatus.IN_PROGRESS,
+            attemptsCount = 0,
+            startedAtEpochMs = 1L,
+        )
+
+        composeRule.setContent {
+            CodeBreakerTheme {
+                Box(Modifier.size(width = 360.dp, height = 340.dp)) {
+                    GameScreen(
+                        state = GameUiState(
+                            route = GameRoute.GAME,
+                            isLoading = false,
+                            session = activeSession,
+                        ),
+                        onAddDigit = {},
+                        onDelete = {},
+                        onSubmit = {},
+                        onHome = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("ПРОВЕРИТЬ КОД")
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun resultDisplaysTrainingStartError() {
+        composeRule.setContent {
+            CodeBreakerTheme {
+                ResultScreen(
+                    session = completedTraining(),
+                    guesses = emptyList(),
+                    errorMessage = "Не удалось открыть игру. Повторите попытку.",
+                    onNewTraining = {},
+                    onHome = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Не удалось открыть игру. Повторите попытку.")
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun compactGameKeepsDigitKeysAndSubmitActionVisible() {
         val activeSession = GameSession(
             id = "training:compact-ui",

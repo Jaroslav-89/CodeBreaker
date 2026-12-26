@@ -158,6 +158,72 @@ class GameViewModelTest {
     }
 
     @Test
+    fun activeDailyGameExpiresWhenMoscowMidnightPassesWhileGameIsOpen() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.startDailyGame()
+        advanceUntilIdle()
+        val previousDate = requireNotNull(viewModel.uiState.value.session?.challengeDate)
+
+        clock.setInstant(Instant.parse("2026-12-26T21:01:00Z"))
+        viewModel.refreshHomeForCurrentDay()
+        advanceUntilIdle()
+
+        assertEquals(GameRoute.HOME, viewModel.uiState.value.route)
+        assertEquals(null, viewModel.uiState.value.session)
+        assertEquals(
+            GameStatus.EXPIRED,
+            repository.getDailySession(previousDate)?.status,
+        )
+        assertEquals("НАЧАТЬ ИСПЫТАНИЕ", viewModel.uiState.value.dailyActionLabel)
+    }
+
+    @Test
+    fun staleDailyGuessAfterMoscowMidnightIsRejectedBeforePersistence() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.startDailyGame()
+        advanceUntilIdle()
+        val staleSession = requireNotNull(viewModel.uiState.value.session)
+        staleSession.secretCode.forEach(viewModel::addDigit)
+
+        clock.setInstant(Instant.parse("2026-12-26T21:01:00Z"))
+        viewModel.submitGuess()
+        advanceUntilIdle()
+
+        assertEquals(GameRoute.HOME, viewModel.uiState.value.route)
+        assertEquals(
+            GameStatus.EXPIRED,
+            repository.getDailySession(requireNotNull(staleSession.challengeDate))?.status,
+        )
+        assertTrue(repository.getGuesses(staleSession.id).isEmpty())
+    }
+
+    @Test
+    fun failedNewTrainingStartKeepsResultAndExposesErrorMessage() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.startTrainingGame()
+        advanceUntilIdle()
+        val secret = requireNotNull(viewModel.uiState.value.session).secretCode
+        secret.forEach(viewModel::addDigit)
+        viewModel.submitGuess()
+        advanceUntilIdle()
+        assertEquals(GameRoute.RESULT, viewModel.uiState.value.route)
+
+        repository.failNextTrainingCreation = true
+        viewModel.startTrainingGame()
+        advanceUntilIdle()
+
+        assertEquals(GameRoute.RESULT, viewModel.uiState.value.route)
+        assertEquals(
+            "Не удалось открыть игру. Повторите попытку.",
+            viewModel.uiState.value.errorMessage,
+        )
+        assertFalse(viewModel.uiState.value.isBusy)
+    }
+
+    @Test
     fun dailyCardReflectsAvailableActiveAndCompletedStates() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -318,6 +384,7 @@ class GameViewModelTest {
         private val calculator = SubmitGuessCalculator()
         private var nextGuessId = 1L
         var submitGuessGate: CompletableDeferred<Unit>? = null
+        var failNextTrainingCreation: Boolean = false
 
         override suspend fun getDailySession(date: LocalDate): GameSession? =
             sessions.values.firstOrNull { it.mode == GameMode.DAILY && it.challengeDate == date }
@@ -334,6 +401,10 @@ class GameViewModelTest {
             }
 
         override suspend fun createTrainingSession(session: GameSession): GameSession {
+            if (failNextTrainingCreation) {
+                failNextTrainingCreation = false
+                throw IllegalStateException("Simulated training creation failure")
+            }
             getActiveTrainingSession()?.let { return it }
             sessions[session.id] = session
             return session

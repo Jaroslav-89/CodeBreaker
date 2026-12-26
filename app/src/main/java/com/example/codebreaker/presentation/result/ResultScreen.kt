@@ -49,6 +49,7 @@ import com.example.codebreaker.ui.theme.NeonPink
 fun ResultScreen(
     session: GameSession,
     guesses: List<Guess>,
+    errorMessage: String? = null,
     onNewTraining: () -> Unit,
     onHome: () -> Unit,
 ) {
@@ -123,6 +124,14 @@ fun ResultScreen(
 
         if (isHistoryVisible) {
             GuessHistoryContent(guesses = guesses)
+        }
+
+        if (errorMessage != null) {
+            Text(
+                text = errorMessage,
+                color = NeonPink,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
 
         if (won) {

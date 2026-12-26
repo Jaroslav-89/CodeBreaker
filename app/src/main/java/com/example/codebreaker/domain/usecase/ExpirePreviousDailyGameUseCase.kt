@@ -6,17 +6,20 @@ import java.time.LocalDate
 
 /**
  * Expires any unfinished daily sessions older than the current Moscow date.
+ *
+ * Returns the Moscow calendar date used for the expiration transaction.
  */
 class ExpirePreviousDailyGameUseCase(
     private val gameRepository: GameRepository,
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    suspend operator fun invoke(): Int {
+    suspend operator fun invoke(): LocalDate {
         val now = clock.instant()
         val currentDate = LocalDate.ofInstant(now, StartDailyGameUseCase.DAILY_TIME_ZONE)
-        return gameRepository.expirePreviousDailySessions(
+        gameRepository.expirePreviousDailySessions(
             currentDate = currentDate,
             expiredAtEpochMs = now.toEpochMilli(),
         )
+        return currentDate
     }
 }

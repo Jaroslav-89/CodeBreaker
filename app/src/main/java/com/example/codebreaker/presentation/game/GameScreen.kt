@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -61,9 +63,14 @@ fun GameScreen(
             .navigationBarsPadding(),
     ) {
         val compactLayout = maxHeight < 520.dp
+        val ultraCompactLayout = maxHeight < 400.dp
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .then(
+                    if (ultraCompactLayout) Modifier.verticalScroll(rememberScrollState())
+                    else Modifier
+                )
                 .padding(
                     horizontal = if (compactLayout) 12.dp else 20.dp,
                     vertical = if (compactLayout) 2.dp else 12.dp,
@@ -135,11 +142,17 @@ fun GameScreen(
 
         // Only the history scrolls. The code slots, keypad and submit action
         // stay in place while the player inspects older guesses.
-        GuessHistory(
-            guesses = state.guesses,
-            modifier = Modifier.weight(1f),
-            autoScrollToLatest = true,
-        )
+        if (ultraCompactLayout) {
+            // At this height the input area takes priority; the full screen
+            // scroll keeps every key and the submit action reachable.
+            GuessHistoryContent(guesses = state.guesses)
+        } else {
+            GuessHistory(
+                guesses = state.guesses,
+                modifier = Modifier.weight(1f),
+                autoScrollToLatest = true,
+            )
+        }
         }
     }
 }

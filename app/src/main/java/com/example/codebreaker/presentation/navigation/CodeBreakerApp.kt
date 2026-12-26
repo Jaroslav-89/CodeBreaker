@@ -50,6 +50,7 @@ fun CodeBreakerApp(
                 ResultScreen(
                     session = session,
                     guesses = state.guesses,
+                    errorMessage = state.errorMessage,
                     onNewTraining = onStartTraining,
                     onHome = onHome,
                 )

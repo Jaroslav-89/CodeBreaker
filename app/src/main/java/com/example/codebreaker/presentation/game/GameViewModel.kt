@@ -44,8 +44,51 @@ class GameViewModel(
      * challenge date changes. The UI remains authoritative from Room.
      */
     fun refreshHomeForCurrentDay() {
-        if (_uiState.value.route != GameRoute.HOME || _uiState.value.isBusy) return
-        refreshHome()
+        val state = _uiState.value
+        if (state.isBusy) return
+
+        when {
+            state.route == GameRoute.HOME -> refreshHome()
+            state.route == GameRoute.GAME && state.session?.mode == GameMode.DAILY ->
+                refreshActiveDailyGameForCurrentDay()
+        }
+    }
+
+    private fun refreshActiveDailyGameForCurrentDay() {
+        _uiState.update { it.copy(isBusy = true, errorMessage = null) }
+        viewModelScope.launch {
+            try {
+                val currentDate = expirePreviousDailyGameUseCase()
+                val activeSession = _uiState.value.session
+                if (
+                    activeSession?.mode == GameMode.DAILY &&
+                    activeSession.challengeDate?.isBefore(currentDate) == true
+                ) {
+                    _uiState.update {
+                        it.copy(
+                            route = GameRoute.HOME,
+                            session = null,
+                            guesses = emptyList(),
+                            currentInput = "",
+                            isBusy = false,
+                            errorMessage = null,
+                        )
+                    }
+                    refreshHome()
+                } else {
+                    _uiState.update { it.copy(isBusy = false) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorMessage = "Не удалось обновить ежедневное испытание. Попробуйте ещё раз.",
+                    )
+                }
+            }
+        }
     }
 
     fun startDailyGame() {
@@ -133,6 +176,24 @@ class GameViewModel(
         _uiState.update { it.copy(isBusy = true, errorMessage = null) }
         viewModelScope.launch {
             try {
+                if (session.mode == GameMode.DAILY) {
+                    val currentDate = expirePreviousDailyGameUseCase()
+                    if (session.challengeDate?.isBefore(currentDate) == true) {
+                        _uiState.update {
+                            it.copy(
+                                route = GameRoute.HOME,
+                                session = null,
+                                guesses = emptyList(),
+                                currentInput = "",
+                                isBusy = false,
+                                errorMessage = null,
+                            )
+                        }
+                        refreshHome()
+                        return@launch
+                    }
+                }
+
                 val submission = submitGuessUseCase(
                     sessionId = session.id,
                     guessCode = guessCode,
