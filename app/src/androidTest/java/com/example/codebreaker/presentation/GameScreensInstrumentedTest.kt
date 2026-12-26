@@ -184,6 +184,58 @@ class GameScreensInstrumentedTest {
     }
 
     @Test
+    fun portraitGameKeepsVerticalLayoutUntilDeviceRotates() {
+        val activeSession = GameSession(
+            id = "training:portrait-ui",
+            mode = GameMode.TRAINING,
+            challengeDate = null,
+            generatorVersion = 0,
+            secretCode = "9876",
+            status = GameStatus.IN_PROGRESS,
+            attemptsCount = 0,
+            startedAtEpochMs = 1L,
+        )
+
+        composeRule.setContent {
+            CodeBreakerTheme {
+                Box(Modifier.size(width = 360.dp, height = 800.dp)) {
+                    GameScreen(
+                        state = GameUiState(
+                            route = GameRoute.GAME,
+                            isLoading = false,
+                            session = activeSession,
+                        ),
+                        onAddDigit = {},
+                        onDelete = {},
+                        onSubmit = {},
+                        onHome = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("← НА ГЛАВНУЮ").assertIsDisplayed()
+        composeRule.onNodeWithText("ТРЕНИРОВКА").assertIsDisplayed()
+        composeRule.onNodeWithText("ТВОЯ КОМБИНАЦИЯ").assertIsDisplayed()
+        composeRule.onNodeWithText("1").assertIsDisplayed()
+        composeRule.onNodeWithText("ПРОВЕРИТЬ КОД").assertIsDisplayed()
+        composeRule.onNodeWithText("ИСТОРИЯ ПОПЫТОК").assertIsDisplayed()
+
+        val combination = composeRule.onNodeWithText("ТВОЯ КОМБИНАЦИЯ")
+            .fetchSemanticsNode().boundsInRoot
+        val keypad = composeRule.onNodeWithText("1")
+            .fetchSemanticsNode().boundsInRoot
+        val submit = composeRule.onNodeWithText("ПРОВЕРИТЬ КОД")
+            .fetchSemanticsNode().boundsInRoot
+        val history = composeRule.onNodeWithText("ИСТОРИЯ ПОПЫТОК")
+            .fetchSemanticsNode().boundsInRoot
+
+        assertTrue("The keypad must stay below the combination in portrait.", keypad.center.y > combination.center.y)
+        assertTrue("The submit action must stay below the keypad in portrait.", submit.center.y > keypad.center.y)
+        assertTrue("The history must stay below the submit action in portrait.", history.center.y > submit.center.y)
+    }
+
+    @Test
     fun landscapeGameUsesTwoColumnsAndKeepsKeypadOnTheRight() {
         val activeSession = GameSession(
             id = "training:landscape-ui",
