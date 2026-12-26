@@ -2,6 +2,7 @@ package com.example.codebreaker.presentation.game
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,9 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -33,9 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.codebreaker.domain.model.GameMode
-import com.example.codebreaker.domain.model.GameSession
 import com.example.codebreaker.domain.model.Guess
-import com.example.codebreaker.presentation.game.GameUiState
 import com.example.codebreaker.ui.theme.CyberBackground
 import com.example.codebreaker.ui.theme.CyberOutline
 import com.example.codebreaker.ui.theme.CyberSurface
@@ -60,6 +59,8 @@ fun GameScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberBackground)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -152,9 +153,7 @@ private fun CurrentCodePanel(input: String, accent: Color) {
                             .weight(1f)
                             .height(58.dp)
                             .background(CyberSurfaceRaised, RoundedCornerShape(10.dp))
-                            .then(
-                                Modifier.background(Color.Transparent, RoundedCornerShape(10.dp))
-                            ),
+                            .border(1.dp, CyberOutline, RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
