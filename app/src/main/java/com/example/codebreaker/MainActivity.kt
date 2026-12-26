@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.example.codebreaker.presentation.game.GameRoute
 import com.example.codebreaker.presentation.game.GameViewModel
 import com.example.codebreaker.presentation.game.GameViewModelFactory
 import com.example.codebreaker.presentation.navigation.CodeBreakerApp
@@ -30,6 +31,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
+
+internal fun requiresLandscapeOrientation(route: GameRoute): Boolean =
+    route == GameRoute.GAME
 
 class MainActivity : ComponentActivity() {
 
@@ -62,7 +66,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CodeBreakerTheme {
                 val state by gameViewModel.uiState.collectAsState()
-                val targetOrientation = if (state.route == com.example.codebreaker.presentation.game.GameRoute.GAME) {
+                val targetOrientation = if (requiresLandscapeOrientation(state.route)) {
                     ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                 } else {
                     ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
