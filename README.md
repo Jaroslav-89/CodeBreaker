@@ -11,7 +11,7 @@
 
 ## Текущий статус разработки
 
-Ветка `feature/game-engine` содержит реализованный Domain-движок и Unit-тесты; PR #4 прошёл облачные тесты и debug-сборку, ожидает слияния в `dev`. Подробности и следующий этап — в [PROJECT_STATE.md](docs/PROJECT_STATE.md) и [ROADMAP.md](docs/ROADMAP.md).
+Этап 1 — Domain-движок — слит в `dev` через PR #4. Этап 2 — Room persistence — реализован, проверен GitHub Actions run #36 и подготовлен к merge: PR #5 открыт в `dev`. Сгенерированная Room schema v1 хранится в `app/schemas`. Актуальный статус — в [PROJECT_STATE.md](docs/PROJECT_STATE.md) и [ROADMAP.md](docs/ROADMAP.md).
 
 ## Облачная сборка и проверки
 
@@ -19,7 +19,7 @@ GitHub Actions workflow: [`.github/workflows/android-ci.yml`](.github/workflows/
 
 Автоматически запускается при push в `dev`/`master` и при открытии или обновлении PR с целевой веткой `dev`/`master`. Также доступен ручной запуск через GitHub Actions.
 
-Workflow использует JDK 17, Android SDK Platform 37, запускает Unit-тесты и собирает debug APK. Готовый APK доступен в разделе Artifacts соответствующего запуска GitHub Actions в течение 7 дней. Release-пакет и публикация в магазин этим workflow не выполняются.
+Workflow использует Temurin JDK 21, Android SDK Platform 37, запускает Unit-тесты и собирает debug APK. Debug APK и экспортированная Room schema доступны в Artifacts соответствующего запуска GitHub Actions в течение 7 дней. Release-пакет и публикация в магазин этим workflow не выполняются.
 
 ## Git-стратегия
 - `master` — стабильная ветка релизов.

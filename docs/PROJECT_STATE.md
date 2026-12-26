@@ -3,7 +3,7 @@
 > Основная точка передачи контекста между чатами. В начале новой сессии сверять этот файл с фактическим состоянием GitHub.
 
 **Последнее обновление:** 2026-12-26  
-**Состояние:** Domain-движок реализован в `feature/game-engine`, PR #4 открыт. Ранее run #12/#13 прошли успешно; добавлен отдельный daily golden-тест с ведущим нулём (`2026-01-15 → 0521`), его проверяет актуальный PR CI на последнем коммите ветки.
+**Состояние:** Этапы 1 и 2 реализованы и проверены облачным CI. PR #4 уже слит в `dev`; PR #5 (Room persistence) открыт, последний head успешно проверен run #36. APK и Room schema v1 выгружены как artifact; schema JSON добавлен в `app/schemas`. PR #5 готов к слиянию после финальной проверки его актуального head.
 
 ## 1. Продукт и MVP
 
@@ -13,7 +13,7 @@ Code Breaker — Android-игра «Быки и коровы» с киберпа
 - Бесконечная «Тренировка».
 - Секрет и попытка — четыре уникальные цифры 0–9; ведущий ноль разрешён.
 - Максимум 10 попыток; 4 быка — победа; десятая неудачная попытка — поражение.
-- Room хранит сессии и историю; игра работает офлайн.
+- Room хранит сессии и историю попыток; игра работает офлайн.
 - Yandex Mobile Ads Interstitial и AppMetrica подключаются после основной игры.
 - Сервер, авторизация, мультиплеер и глобальные рейтинги не входят в MVP.
 
@@ -24,106 +24,108 @@ Code Breaker — Android-игра «Быки и коровы» с киберпа
 - `master` — стабильная ветка релизов; `dev` — интеграционная ветка.
 - `feature/*` и `fix/*` создаются от актуальной `dev` и направляются PR обратно в `dev`.
 - Не коммитить напрямую в `master` или `dev`.
-- Права записи/администрирования через GitHub-подключение подтверждены.
 
-На момент начала Этапа 1:
-- `master`: `2763e1187be9e6b38bed1b94a70c503dbaf2ac72` (исходный scaffold).
-- `dev`: `e9f81c064be2c248475f42d083b21b2ba9241a98`.
-- Текущая ветка: `feature/game-engine`, создана от этого HEAD `dev`.
+Последнее подтверждённое состояние:
+- `master`: `2763e1187be9e6b38bed1b94a70c503dbaf2ac72` (исходный scaffold; default branch GitHub).
+- `dev`: `3f80608f0421bdad8f1da29c37279cc5565a2c19` — merge commit PR #4.
+- Текущая ветка: `feature/local-persistence`, создана от указанного HEAD `dev`.
 - PR #1 — [инициализация документации](https://github.com/Jaroslav-89/CodeBreaker/pull/1) — merged.
 - PR #2 — [GitHub Actions CI](https://github.com/Jaroslav-89/CodeBreaker/pull/2) — merged.
 - PR #3 — [фиксация состояния CI](https://github.com/Jaroslav-89/CodeBreaker/pull/3) — merged.
-- PR #4 — [core game engine](https://github.com/Jaroslav-89/CodeBreaker/pull/4) — открыт, base `dev`, head `feature/game-engine`.
-- До создания PR #4 других открытых PR не было.
+- PR #4 — [Domain game engine](https://github.com/Jaroslav-89/CodeBreaker/pull/4) — merged в `dev` 2026-12-26, squash commit `3f80608f0421bdad8f1da29c37279cc5565a2c19`.
+- PR #5 — [Room persistence и GameRepository](https://github.com/Jaroslav-89/CodeBreaker/pull/5) — открыт, base `dev`, head `feature/local-persistence`.
 
-Перед каждым следующим этапом повторно проверить все branch refs, PR и CI; SHA выше — снимок состояния.
+Перед каждым следующим этапом повторно проверять refs, PR и CI; указанные SHA — снимок состояния.
 
 ## 3. Инициализация и CI — выполнено
 
-- [x] Изучен исходный Android Studio Compose scaffold; подтверждён один модуль `:app`.
-- [x] Подготовлены README, TECHNICAL_SPEC, ARCHITECTURE, ROADMAP, PROJECT_STATE и DEVELOPMENT_WORKFLOW.
-- [x] Создана интеграционная ветка `dev`; PR #1 принят.
-- [x] Настроен `.github/workflows/android-ci.yml`: push в `dev`/`master`, PR в эти ветки и ручной запуск.
-- [x] Используются JDK 17, Android SDK Platform 37.0 и Build Tools 36.0.0.
-- [x] CI запускает `:app:testDebugUnitTest` и `:app:assembleDebug`.
-- [x] Debug APK публикуется как artifact `codebreaker-debug-apk` на 7 дней.
-- [x] PR #2 run #5 завершился success: https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51863233161
-- [x] Push CI на `dev`, run #11, завершился success: https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51864013893
-- [ ] Локальная сборка и проверка на реальном устройстве не выполнялись.
+- [x] Один Android Gradle-модуль `:app`, Kotlin DSL, Version Catalog.
+- [x] Созданы README, TECHNICAL_SPEC, ARCHITECTURE, ROADMAP, PROJECT_STATE и DEVELOPMENT_WORKFLOW.
+- [x] Создана интеграционная ветка `dev`.
+- [x] GitHub Actions `.github/workflows/android-ci.yml`: push в `dev`/`master`, PR в эти ветки и ручной запуск.
+- [x] CI использует Temurin JDK 21, Android SDK Platform 37.0 и Build Tools 36.0.0.
+- [x] CI запускает `:app:testDebugUnitTest` и `:app:assembleDebug`, затем публикует debug APK и `app/schemas` artifact на 7 дней.
+- [x] PR #2 run #5: Unit-тесты, сборка и APK artifact успешно завершены — https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51863233161
+- [x] Push на `dev`, run #11, завершился success — https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51864013893
+- [x] После merge PR #4 post-merge run #20 на `dev` завершился success — https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51865392973
+- [x] PR #5 run #36 прошёл Unit-тесты, debug-сборку и upload artifact — https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51868105104.
+- [ ] Локальная сборка и проверка на реальном Android-устройстве не выполнялись.
 
-## 4. Текущий этап — Domain engine
+## 4. Этап 1 — Domain engine (завершён)
 
-**Ветка:** `feature/game-engine`  
-**PR:** [#4](https://github.com/Jaroslav-89/CodeBreaker/pull/4)  
-**Последний известный commit:** `f5a4678e9e9cd843841065dc0d069747e91b29c6`  
-**CI:** run #13 прошёл для предыдущего документационного HEAD; новый тест ведущего нуля выполняется в актуальный PR CI — https://github.com/Jaroslav-89/CodeBreaker/actions
+**PR:** [#4](https://github.com/Jaroslav-89/CodeBreaker/pull/4), merged в `dev`.  
+**Merge commit:** `3f80608f0421bdad8f1da29c37279cc5565a2c19`.  
+**Финальная проверка PR:** run #19 success — https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51865272723
 
-В PR добавлены:
-- Domain-модели GameMode, GameStatus, GameSession, Guess и GuessFeedback.
-- CodeValidator и чистый CodeEvaluator.
+Реализованы:
+- GameMode, GameStatus, GameSession, Guess, GuessFeedback.
+- CodeValidator и CodeEvaluator.
 - TrainingCodeGenerator на SecureRandom + Fisher–Yates.
-- DailyCodeGenerator v1 на SHA-256, xorshift32 и Fisher–Yates.
-- SubmitGuessUseCase с проверкой допустимости хода, лимита попыток, победы/поражения и запрета ходов после завершения.
-- Unit-тесты основных правил, генераторов и переходов состояния.
+- DailyCodeGenerator v1 на SHA-256 + xorshift32 + Fisher–Yates.
+- SubmitGuessUseCase: лимит 10 попыток, победа на 4 быках, поражение на 10-й неудачной попытке, запрет попыток после завершения.
+- Golden-векторы, в том числе ведущий ноль: 2026-01-15 → `0521`.
+- Unit-тесты прошли в run #19 на последнем head PR.
 
-Golden-векторы DailyCodeGenerator v1:
-- 2026-12-26 → `8905`
-- 2026-01-01 → `5239`
-- 2024-02-29 → `1403`
-- 2025-03-08 → `4061`
-- 2026-01-15 → `0521` (ведущий ноль; дополнительный тест добавлен в текущий PR)
+Fallback для нулевого 32-битного состояния DailyCodeGenerator v1 закреплён как `0x6D2B79F5`. Версию 1 после публикации не менять.
 
-Fallback для нулевого 32-битного состояния зафиксирован в ТЗ и реализации как `0x6D2B79F5`. После публикации алгоритм v1 не менять.
+## 5. Этап 2 — локальное хранение (в работе)
 
-SubmitGuessUseCase пока преобразует доменное состояние в памяти и возвращает Guess вместе с обновлённой GameSession. Атомарное сохранение обеих записей будет реализовано на этапе Room/Repository.
+**Ветка:** `feature/local-persistence`.  
+**Основа:** актуальный `dev`, commit `3f80608f0421bdad8f1da29c37279cc5565a2c19`.  
+**Последний проверенный code/test commit:** `2f26488156a16f842ee0684c53f626605754557f`; PR #5 открыт. Документальный commit с Room schema и итоговым состоянием будет добавлен отдельно.  
+**PR:** [#5](https://github.com/Jaroslav-89/CodeBreaker/pull/5), открыт в `dev`.  
+**CI:** run #36 на head `2f264881...` завершился `success`: `:app:testDebugUnitTest`, `:app:assembleDebug` и upload artifact пройдены. В Robolectric используется `@Config(sdk = [37], application = Application::class)`, чтобы не запускать production Koin Application в Room-тестах. Запуск: https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51868105104.
 
-## 5. Android-конфигурация
+Добавлено в ветку:
+- Room 2.8.5 + Room Gradle Plugin для воспроизводимого экспорта схем, KSP 2.3.16, Koin Android 4.1.1; Robolectric 4.17 для тестов Room на JVM.
+- GameSessionEntity с уникальным session_key для ежедневной даты и nullable unique active_training_key для единственной активной тренировки.
+- GuessEntity с foreign key на GameSessionEntity (CASCADE) и уникальным индексом (session_id, attempt_number).
+- AppDatabase, GameSessionDao, GuessDao.
+- Domain GameRepository и GameStats.
+- GameRepositoryImpl: get/create/resume, атомарное сохранение Guess + GameSession с Room.withTransaction, завершение старых ежедневных сессий.
+- StartDailyGameUseCase, StartTrainingGameUseCase, GetActiveGameUseCase, ExpirePreviousDailyGameUseCase, GetGameStatsUseCase.
+- Koin-модули Domain/Database/Repository; `CodeBreakerApplication` запускает `appModules`.
+- Robolectric-тесты repository: ежедневное восстановление, дата `Europe/Moscow`, возобновление тренировки, транзакционное сохранение и rollback вставленной Guess при искусственно вызванном сбое UPDATE GameSession, EXPIRED, статистика, порядок попыток и reopen базы.
 
-- Один модуль `:app`, Kotlin DSL, Version Catalog.
-- Исходные namespace/applicationId: `com.example.codebreaker`.
+Архитектурные ограничения:
+- Room и Android-типы остаются только в data.
+- Все даты DAILY передаются в usecase как LocalDate; UI/координатор обязан получать дату через ZoneId.of("Europe/Moscow").
+- Ключ ежедневной сессии: `daily:YYYY-MM-DD`.
+- Ключ активной тренировки: `training:active` и хранится только пока session status = IN_PROGRESS; уникальный nullable index не допускает две активные тренировки.
+- Сохранение Guess и обновление GameSession выполняются внутри одной Room-транзакции.
+- Для статистики DAO отдаёт только WON/LOST; EXPIRED и IN_PROGRESS исключены.
+- Room Gradle Plugin экспортирует схему через KSP; проверенный файл `app/schemas/com.example.codebreaker.data.local.database.AppDatabase/1.json` включён в репозиторий. CI artifact также хранит APK и копию схемы.
+
+## 6. Android/Gradle конфигурация
+
+- Single-module `:app`.
+- Namespace/applicationId пока шаблонный: `com.example.codebreaker`.
 - minSdk 26, compileSdk 37, targetSdk 37.
-- Текущая связка Gradle 9.6.0 / AGP 9.4.1 / Kotlin 2.2.10 / JDK 17 успешно собирается в CI.
-- [ ] Окончательный уникальный `applicationId` ещё не выбран; определить до первой публикации.
-- [ ] Локальное тестирование на эмуляторе/устройстве и офлайн-сценариев ещё не выполнялось.
+- AGP 9.4.1, Kotlin 2.2.10, Gradle 9.6.0; CI исполняет Gradle на Temurin JDK 21.
+- Используются Room/Room Gradle Plugin 2.8.5, KSP 2.3.16, Koin 4.1.1, Robolectric 4.17; совместимость подтверждена успешным run #36.
+- Совместимость Room, KSP, Koin и Robolectric проверена облачной сборкой; тестовый JVM настраивает `--add-opens` для Robolectric.
+- [ ] Окончательный applicationId не выбран; требуется до первой публикации.
+- [ ] Локальная сборка/проверка устройства не выполнялась.
 
-## 6. Архитектурные и продуктовые решения
+## 7. Что остаётся после Stage 2
 
-- Single-module Android; Kotlin + Jetpack Compose + Material 3.
-- Clean Architecture внутри `:app`: `presentation/domain/data` и `di`.
-- MVVM; ViewModel не обращается к DAO или Repository implementation напрямую.
-- UseCase между ViewModel и Repository interface.
-- Domain не зависит от Android UI, Room, Koin, Yandex SDK или AppMetrica.
-- Код хранится как String для ведущего нуля.
-- Daily generator версионируется и закрепляется golden-тестами.
-- Незавершённый daily-поединок прошлой даты становится EXPIRED.
-- Сохранение Guess и GameSession в Room должно выполняться одной транзакцией.
-- IN_PROGRESS и EXPIRED исключаются из статистики побед/поражений.
-- Interstitial — после каждой третьей завершённой тренировочной партии, cooldown минимум 180 секунд; не показывать в DAILY и во время партии.
-- Рекламные/аналитические ошибки не должны блокировать игру; секреты не передавать в аналитику.
-
-Подробные правила: `docs/TECHNICAL_SPEC.md`; структура: `docs/ARCHITECTURE.md`.
-
-## 7. Что остаётся
-
-- [x] Этап 1 — Domain-движок и Unit-тесты реализованы и проверены CI; PR #4 готов к слиянию в dev.
-- [ ] Этап 2 — Room entities, DAO, Repository, атомарные транзакции, восстановление сессий, daily unique key, EXPIRED и статистика.
-- [ ] Этап 3 — Compose-тема, навигация, главная/игровая/результатная/статистическая поверхности и ViewModel.
+- [x] Этап 2 — Room, repository, транзакции, восстановление, EXPIRED, статистика и Robolectric repository tests прошли CI run #36; PR #5 ожидает merge.
+- [ ] Этап 3 — Compose UI, ViewModel, StateFlow и навигация.
 - [ ] Этап 4 — Yandex Mobile Ads и AppMetrica.
-- [ ] Этап 5 — release-конфигурация, оформление и публикация в RuStore.
-- [ ] Окончательный applicationId.
-- [ ] Проверка на физическом Android-устройстве и в офлайн-режиме.
+- [ ] Этап 5 — release build, app ID, оформление, подпись, RuStore.
+- [ ] Проверка реальных устройств, offline сценариев, узких экранов и поворота Activity.
 
-Этап нельзя отмечать завершённым до успешных Unit-тестов и debug-сборки в CI.
+Не отмечать этап завершённым только по факту наличия файлов. Для Stage 2 нужны успешные Room/repository Unit-тесты и debug-сборка в CI.
 
 ## 8. Следующие действия
 
-1. Проверить завершение CI run #17 на актуальном HEAD PR #4; после review и согласования слить PR #4 в `dev`.
-2. Проверить post-merge CI на `dev`.
-3. От обновлённого `dev` создать `feature/local-persistence` и начать Этап 2.
+1. Финально сверить актуальный head PR #5 с успешным run #36.
+2. Слить PR #5 в `dev` методом squash и проверить post-merge CI.
+3. Создать `feature/gameplay-ui` от обновлённого `dev` и приступить к Этапу 3.
 
 ## 9. Работа при выключенном компьютере
 
-Удалённые изменения в GitHub и GitHub Actions выполняются без локального компьютера. Работа ассистента не продолжается автономно после завершения диалога: каждый следующий этап требует новой активной сессии/запроса. Локальные Gradle-сборки и эмулятор требуют включённого компьютера.
+Удалённые изменения GitHub и GitHub Actions выполняются в облаке без локального компьютера. Разработка не продолжается автономно после завершения диалога: каждый следующий этап требует новой активной сессии/запроса. Локальные Gradle-сборки и эмулятор требуют включённого компьютера.
 
 ## 10. Стартовый запрос для нового чата
 
@@ -131,6 +133,6 @@ SubmitGuessUseCase пока преобразует доменное состоя
 >
 > Перечитай README.md и все документы в docs, особенно PROJECT_STATE.md, DEVELOPMENT_WORKFLOW.md и ROADMAP.md. Перепроверь актуальные ветки, PR, commits и GitHub Actions непосредственно в GitHub.
 >
-> Соблюдай правила ветвления: feature/fix от актуальной dev, PR обратно в dev; не коммить напрямую в master/dev. После каждой задачи обновляй PROJECT_STATE.md и ROADMAP.md, а затем проверяй облачную сборку и тесты.
+> Соблюдай правила ветвления: feature/fix от актуальной dev, PR обратно в dev; не коммить напрямую в master/dev. После каждой задачи обновляй PROJECT_STATE.md и ROADMAP.md в той же feature-ветке/PR. Проверяй облачную сборку и тесты.
 >
 > Продолжай с первого незавершённого пункта ROADMAP.md. Не заявляй о проверках, которые фактически не выполнялись.

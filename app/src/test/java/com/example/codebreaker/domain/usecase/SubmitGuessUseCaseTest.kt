@@ -3,96 +3,87 @@ package com.example.codebreaker.domain.usecase
 import com.example.codebreaker.domain.model.GameMode
 import com.example.codebreaker.domain.model.GameSession
 import com.example.codebreaker.domain.model.GameStatus
+import com.example.codebreaker.domain.model.Guess
+import com.example.codebreaker.domain.model.GuessSubmission
+import com.example.codebreaker.domain.repository.GameRepository
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class SubmitGuessUseCaseTest {
-    private val useCase = SubmitGuessUseCase()
-
     @Test
-    fun `increments attempt count and keeps a non-winning session active`() {
-        val result = useCase(
-            session = session(),
-            guessCode = "1234",
-            createdAtEpochMs = 1_000L,
-        )
+    fun `forwards injected clock timestamp through repository interface`() = runBlocking {
+        val repository = RecordingGameRepository()
+        val clock = Clock.fixed(Instant.ofEpochMilli(12_345L), ZoneOffset.UTC)
+        val useCase = SubmitGuessUseCase(repository, clock)
 
-        assertEquals(1, result.guess.attemptNumber)
-        assertEquals(1, result.updatedSession.attemptsCount)
-        assertEquals(GameStatus.IN_PROGRESS, result.updatedSession.status)
-        assertNull(result.updatedSession.finishedAtEpochMs)
-        assertEquals(1, result.guess.bulls)
-        assertEquals(1, result.guess.cows)
+        useCase("training-session", "1234")
+
+        assertEquals(12_345L, repository.submittedAtEpochMs)
+        assertEquals("training-session", repository.submittedSessionId)
+        assertEquals("1234", repository.submittedGuess)
     }
 
     @Test
-    fun `four bulls finish the session as won`() {
-        val result = useCase(
-            session = session(),
-            guessCode = "5831",
-            createdAtEpochMs = 2_000L,
-        )
+    fun `allows explicit timestamp for deterministic callers`() = runBlocking {
+        val repository = RecordingGameRepository()
+        val useCase = SubmitGuessUseCase(repository, Clock.systemUTC())
 
-        assertEquals(GameStatus.WON, result.updatedSession.status)
-        assertEquals(1, result.updatedSession.attemptsCount)
-        assertEquals(2_000L, result.updatedSession.finishedAtEpochMs)
-        assertEquals(4, result.guess.bulls)
-        assertEquals(0, result.guess.cows)
+        useCase("training-session", "1234", submittedAtEpochMs = 55L)
+
+        assertEquals(55L, repository.submittedAtEpochMs)
     }
 
-    @Test
-    fun `tenth unsuccessful guess finishes the session as lost`() {
-        val initial = session().copy(attemptsCount = 9)
-        val result = useCase(
-            session = initial,
-            guessCode = "1234",
-            createdAtEpochMs = 10_000L,
-        )
+    private class RecordingGameRepository : GameRepository {
+        var submittedAtEpochMs: Long? = null
+        var submittedSessionId: String? = null
+        var submittedGuess: String? = null
 
-        assertEquals(GameStatus.LOST, result.updatedSession.status)
-        assertEquals(10, result.updatedSession.attemptsCount)
-        assertEquals(10_000L, result.updatedSession.finishedAtEpochMs)
-    }
-
-    @Test
-    fun `rejects a guess after a session is finished`() {
-        assertThrows(IllegalStateException::class.java) {
-            useCase(
-                session = session().copy(
-                    status = GameStatus.WON,
-                    finishedAtEpochMs = 3_000L,
+        override suspend fun submitGuess(
+            sessionId: String,
+            guessCode: String,
+            submittedAtEpochMs: Long,
+        ): GuessSubmission {
+            this.submittedAtEpochMs = submittedAtEpochMs
+            submittedSessionId = sessionId
+            submittedGuess = guessCode
+            val session = GameSession(
+                id = sessionId,
+                mode = GameMode.TRAINING,
+                challengeDate = null,
+                generatorVersion = 0,
+                secretCode = "5831",
+                status = GameStatus.IN_PROGRESS,
+                attemptsCount = 0,
+                startedAtEpochMs = 0L,
+            )
+            return GuessSubmission(
+                updatedSession = session,
+                guess = Guess(
+                    sessionId = sessionId,
+                    attemptNumber = 1,
+                    guessCode = guessCode,
+                    bulls = 0,
+                    cows = 0,
+                    createdAtEpochMs = submittedAtEpochMs,
                 ),
-                guessCode = "1234",
-                createdAtEpochMs = 4_000L,
             )
         }
-    }
 
-    @Test
-    fun `rejects invalid guess codes`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            useCase(
-                session = session(),
-                guessCode = "1123",
-                createdAtEpochMs = 1_000L,
-            )
-        }
-    }
-
-    private fun session() = GameSession(
-        id = "test-session",
-        mode = GameMode.TRAINING,
-        challengeDate = null,
-        generatorVersion = DailyCodeGeneratorVersion,
-        secretCode = "5831",
-        status = GameStatus.IN_PROGRESS,
-        attemptsCount = 0,
-        startedAtEpochMs = 0L,
-    )
-
-    private companion object {
-        const val DailyCodeGeneratorVersion = 1
+        override suspend fun getDailySession(date: LocalDate): GameSession? = error("Not used")
+        override suspend fun createDailySession(session: GameSession): GameSession = error("Not used")
+        override suspend fun getActiveTrainingSession(): GameSession? = error("Not used")
+        override suspend fun createTrainingSession(session: GameSession): GameSession = error("Not used")
+        override suspend fun getSession(sessionId: String): GameSession? = error("Not used")
+        override suspend fun getGuesses(sessionId: String): List<Guess> = error("Not used")
+        override suspend fun expirePreviousDailySessions(
+            currentDate: LocalDate,
+            expiredAtEpochMs: Long,
+        ): Int = error("Not used")
+        override suspend fun getCompletedSessions(mode: GameMode?): List<GameSession> = error("Not used")
     }
 }

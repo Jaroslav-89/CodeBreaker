@@ -272,6 +272,31 @@ Koin модули:
 - экраны победы/поражения;
 - поведение при повороте/пересоздании Activity.
 
-## 11. Принцип реализации
+## 11. Реализация локального хранения
+
+В ветке `feature/local-persistence` подготовлена первая реализация Room:
+- `GameSessionEntity` хранит режим/статус строкой, дату задания ISO-8601, секрет как TEXT и timestamps в epoch milliseconds.
+- Уникальный `session_key` защищает одну DAILY-сессию на дату (`daily:YYYY-MM-DD`).
+- Уникальный nullable `active_training_key` со значением `training:active` допускает только одну активную тренировочную сессию; после WON/LOST ключ становится NULL.
+- `GuessEntity` ссылается на `GameSessionEntity` через foreign key с `ON DELETE CASCADE`; уникальная пара `session_id + attempt_number` не допускает повтор номера попытки.
+- `GameRepositoryImpl.submitGuess` читает актуальную сессию, вызывает Domain `SubmitGuessUseCase`, вставляет Guess и обновляет GameSession в одном `RoomDatabase.withTransaction`. Любая ошибка одной из записей откатывает обе.
+- DAILY-сессии прошлых дат, оставшиеся `IN_PROGRESS`, переводятся в `EXPIRED`; статистика выбирает только `WON/LOST`.
+- Room schema экспортируется через KSP в `app/schemas`; generated JSON нужно сохранить в репозитории после CI.
+
+UseCase-границы: `StartDailyGameUseCase`, `StartTrainingGameUseCase`, `GetActiveGameUseCase`, `ExpirePreviousDailyGameUseCase` и `GetGameStatsUseCase`. Koin-модули разделены на Domain, Database и Repository.
+
+Room schema v1 экспортирована Room Gradle Plugin и зафиксирована в `app/schemas/com.example.codebreaker.data.local.database.AppDatabase/1.json`. Она включает уникальные индексы сессий, composite unique индекс попытки и FK с CASCADE. Room/repository Unit-тесты и debug-сборка прошли GitHub Actions run #36; PR #5 ожидает merge.
+
+
+## 12. Командование ходом и время
+
+- `SubmitGuessCalculator` — чистая Domain-логика: проверяет guess, рассчитывает быков/коров и новый статус сессии; не зависит от Repository или Room.
+- `SubmitGuessUseCase` — application UseCase: берёт время через внедрённый `Clock` и передаёт `sessionId` и guess в контракт `GameRepository`.
+- `GameRepositoryImpl` в одной транзакции читает сохранённую сессию, вызывает calculator, вставляет Guess, обновляет GameSession и возвращает назначенный Room ID.
+- `StartDailyGameUseCase()` получает instant из Clock и определяет календарную дату через `ZoneId.of("Europe/Moscow")`; перегрузка с явными датой и timestamp оставлена для детерминированных тестов.
+- `StartTrainingGameUseCase()` также использует Clock, а версия с явным timestamp предназначена для тестов.
+- `CodeBreakerApplication` запускает Koin с объединёнными `databaseModule`, `domainModule` и `repositoryModule`.
+
+## 13. Принцип реализации
 
 Не создавать весь список файлов авансом. Реализовывать вертикальными небольшими этапами: тестируемый domain → data/persistence → UI → SDK. Каждая feature-ветка должна иметь ограниченный объём и понятные критерии приёмки.
