@@ -295,7 +295,7 @@ Room schema v1 экспортирована Room Gradle Plugin и зафикси
 - `SubmitGuessCalculator` — чистая Domain-логика: проверяет guess, рассчитывает быков/коров и новый статус сессии; не зависит от Repository или Room.
 - `SubmitGuessUseCase` — application UseCase: берёт время через внедрённый `Clock` и передаёт `sessionId` и guess в контракт `GameRepository`.
 - `GameRepositoryImpl` в одной транзакции читает сохранённую сессию, вызывает calculator, вставляет Guess, обновляет GameSession и возвращает назначенный Room ID.
-- `StartDailyGameUseCase()` получает instant из Clock и определяет календарную дату через `ZoneId.of("Europe/Moscow")`; перегрузка с явными датой и timestamp оставлена для детерминированных тестов.
+- `StartDailyGameUseCase()` получает instant из Clock и преобразует его в дату через `zoneIdProvider()`; по умолчанию provider вызывает `ZoneId.systemDefault()` при каждом вызове, чтобы учитывать актуальный часовой пояс устройства. Перегрузка с явными датой и timestamp оставлена для детерминированных тестов.
 - `StartTrainingGameUseCase()` также использует Clock, а версия с явным timestamp предназначена для тестов.
 - `CodeBreakerApplication` запускает Koin с объединёнными `databaseModule`, `domainModule` и `repositoryModule`.
 
@@ -311,9 +311,9 @@ Room schema v1 экспортирована Room Gradle Plugin и зафикси
 - `GameViewModel` владеет приватным `MutableStateFlow<GameUiState>` и отдаёт наружу read-only `StateFlow`. UI-state включает текущий маршрут, сессию, историю попыток, частичный ввод, статистику и флаги загрузки/занятости.
 - ViewModel зависит только от UseCase: `StartDailyGameUseCase`, `StartTrainingGameUseCase`, `GetActiveTrainingGameUseCase`, `GetGameHistoryUseCase`, `GetGameStatsUseCase`, `SubmitGuessUseCase`. Прямого обращения presentation к DAO или Repository нет.
 - `GetGameHistoryUseCase` изолирует загрузку истории от инфраструктурного Repository API.
-- `GetTodayDailyGameUseCase` читает сохранённую DAILY-сессию текущей даты по часовому поясу `Europe/Moscow`, не создавая новую запись. Он обеспечивает корректные состояния карточки: доступно, продолжить, выполнено.
-- `HomeScreen` показывает ежедневный режим, тренировку с возможностью продолжить активную сессию и краткую статистику; отдельный переход открывает подробные показатели. MainActivity через repeatOnLifecycle обновляет DAILY state при возврате в RESUMED и на московской полуночи, пока приложение активно.
-- `GameScreen` отображает четыре цифры, экранную цифровую клавиатуру, удаление последней цифры и историю с результатом каждой попытки. История имеет отдельный bounded verticalScroll внутри оставшегося места; input panel, keypad и submit button остаются вне этой области.
+- `GetTodayDailyGameUseCase` читает сохранённую DAILY-сессию локальной календарной даты устройства по текущему `zoneIdProvider()` и не создаёт новую запись. Provider повторно обращается к `ZoneId.systemDefault()` при каждом вызове; это позволяет учитывать изменение часового пояса. Состояния карточки: доступно, продолжить, выполнено.
+- `HomeScreen` показывает ежедневный режим, тренировку с возможностью продолжить активную сессию и краткую статистику; отдельный переход открывает подробные показатели. MainActivity через repeatOnLifecycle обновляет DAILY state при возврате в RESUMED, в следующую местную полночь и после системных событий изменения даты, времени или часового пояса.
+- `GameScreen` в альбомной ориентации делит экран на две колонки: слева — «На главную», режим/заголовок тренировочной сессии, оставшиеся попытки, текущая комбинация и независимо прокручиваемая история; справа — сетка цифр 3×4 и кнопка «Проверить код». История не сдвигает клавиатуру и кнопку проверки. В портретной раскладке сохраняется прежний компактный вертикальный вариант для Preview/узких окон; MainActivity запрашивает landscape только для маршрута GAME.
 - `ResultScreen` показывает секрет только после WON/LOST; незавершённая сессия не раскрывает секрет через результат. Содержимое вертикально прокручивается для landscape/коротких экранов и увеличенного системного шрифта.
 - `StatisticsScreen` показывает общие, DAILY и TRAINING агрегаты: completed games, wins, losses, win rate, average attempts to win и best attempts to win. ViewModel загружает их через `GetGameStatsUseCase`, передавая `GameMode`, без новых DAO-зависимостей в presentation.
 - `CodeBreakerApp` связывает HOME/GAME/RESULT/STATISTICS; системный Back поглощается в активной игровой сессии и не меняет маршрут, пока ViewModel сохраняет ход. `MainActivity` использует Activity-scoped ViewModel.
@@ -343,7 +343,7 @@ Code Review PR #6 выявил три P2 и исправления добавл�
 - На экране RESULT временная диагностическая кнопка показывает/скрывает все сохранённые попытки, включая номер, введённый код, быков и коров. Это диагностический UI, который можно удалить после завершения тестирования, не меняя Domain или Room.
 - В `GameScreen` используется `BoxWithConstraints`: при высоте менее 520 dp цифровая клавиатура перестраивается в две строки, а слоты, вертикальные интервалы и кнопка проверки уменьшаются. Обычная раскладка остаётся прежней.
 - При победе ResultScreen вызывает Android Sharesheet. `buildResultShareText` формирует только режим и количество попыток; секретный код и пользовательские комбинации в payload не включаются.
-- `ExpirePreviousDailyGameUseCase` вычисляет текущую дату по `Europe/Moscow` через внедрённый `Clock` и вызывается во время Home refresh; старые незавершённые DAILY-сессии переводятся в `EXPIRED` без ожидания старта следующей партии.
+- `ExpirePreviousDailyGameUseCase` вычисляет текущую локальную дату устройства через внедрённый `Clock` и актуальный `zoneIdProvider()`; старые незавершённые DAILY-сессии переводятся в `EXPIRED`. Дата и зона вычисляются заново при каждом вызове.
 
 Для commit `7942b1a` CI run #51 подтвердил Unit-тесты, debug-сборку и upload APK/schema artifact. Ручная проверка compact/landscape, result history toggle, auto-scroll и Android Sharesheet остаётся обязательной перед закрытием UI-этапа.
 
