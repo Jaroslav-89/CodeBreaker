@@ -11,7 +11,7 @@
 
 ## Текущий статус разработки
 
-Этап 1 — Domain-движок — слит в `dev` через PR #4. Этап 2 — Room persistence — слит через PR #5 (merge commit `f0f64f0`); Room schema v1 хранится в `app/schemas`, post-merge CI run #38 завершился успешно. Этап 3 — основные игровые экраны — начат: в PR #6 на `feature/gameplay-ui` добавлены главный экран, два режима, ввод, история, результат, ViewModel/StateFlow и отдельная подробная статистика с разбивкой по DAILY/TRAINING. CI run #43 успешно проверил исправления трёх P2 code-review замечаний на commit `5a97eab`. Экран подробной статистики и тест его загрузки добавлены в следующем commit; свежий CI должен подтвердить полный текущий head. PR #6 открыт в `dev`; статус и следующий шаг зафиксированы в [PROJECT_STATE.md](docs/PROJECT_STATE.md).
+Этап 1 — Domain-движок — слит в `dev` через PR #4. Этап 2 — Room persistence — слит через PR #5 (merge commit `f0f64f0`); Room schema v1 хранится в `app/schemas`, post-merge CI run #38 завершился успешно. Этап 3 — основные игровые экраны — начат: в PR #6 на `feature/gameplay-ui` добавлены главный экран, два режима, ввод, история, результат, ViewModel/StateFlow и отдельная подробная статистика с разбивкой по DAILY/TRAINING. CI run #43 успешно проверил исправления трёх P2 code-review замечаний на commit `5a97eab`. Экран подробной статистики и тест загрузки агрегатов добавлены; run #44 выявил пропущенные приватные composable `ModeCard` и `StatsPanel` в HomeScreen, их восстановление зафиксировано в commit `d24f2e1`. CI на актуальном head должен подтвердить исправление и статистический экран. PR #6 открыт в `dev`; статус и следующий шаг зафиксированы в [PROJECT_STATE.md](docs/PROJECT_STATE.md).
 
 ## Облачная сборка и проверки
 
