@@ -10,6 +10,7 @@ import com.example.codebreaker.domain.engine.SubmitGuessCalculator
 import com.example.codebreaker.domain.engine.TrainingCodeGenerator
 import com.example.codebreaker.domain.model.GameMode
 import com.example.codebreaker.domain.model.GameStatus
+import com.example.codebreaker.domain.usecase.ExpirePreviousDailyGameUseCase
 import com.example.codebreaker.domain.usecase.GetActiveTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.GetGameStatsUseCase
 import com.example.codebreaker.domain.usecase.StartDailyGameUseCase
@@ -66,6 +67,7 @@ class GameRepositoryImplTest {
     }
 
     @Test
+    @Config(sdk = [26])
     fun noArgumentDailyStartUsesEuropeMoscowCalendarDate() = runBlocking {
         // 21:30 UTC is already 00:30 on the next day in Moscow.
         val instant = Instant.parse("2026-12-25T21:30:00Z")
@@ -77,6 +79,26 @@ class GameRepositoryImplTest {
         assertEquals(LocalDate.parse("2026-12-26"), session.challengeDate)
         assertEquals(instant.toEpochMilli(), session.startedAtEpochMs)
         assertEquals("8905", session.secretCode)
+    }
+
+    @Test
+    @Config(sdk = [26])
+    fun expirationUsesEuropeMoscowDateOnMinimumAndroidApi() = runBlocking {
+        val yesterday = LocalDate.parse("2026-12-25")
+        val oldSession = StartDailyGameUseCase(repository, DailyCodeGenerator())(
+            date = yesterday,
+            startedAtEpochMs = 1_000L,
+        )
+        // 21:30 UTC is 00:30 on the next day in Moscow.
+        val clock = Clock.fixed(
+            Instant.parse("2026-12-25T21:30:00Z"),
+            ZoneOffset.UTC,
+        )
+
+        val currentDate = ExpirePreviousDailyGameUseCase(repository, clock)()
+
+        assertEquals(LocalDate.parse("2026-12-26"), currentDate)
+        assertEquals(GameStatus.EXPIRED, repository.getSession(oldSession.id)?.status)
     }
 
     @Test

@@ -17,7 +17,7 @@ class StartDailyGameUseCase(
     /** Starts or resumes today's shared daily game using Europe/Moscow. */
     suspend operator fun invoke(): GameSession {
         val now = clock.instant()
-        val date = LocalDate.ofInstant(now, DAILY_TIME_ZONE)
+        val date = now.atZone(DAILY_TIME_ZONE).toLocalDate()
         return invoke(date = date, startedAtEpochMs = now.toEpochMilli())
     }
 

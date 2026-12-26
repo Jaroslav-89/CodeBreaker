@@ -15,7 +15,7 @@ class ExpirePreviousDailyGameUseCase(
 ) {
     suspend operator fun invoke(): LocalDate {
         val now = clock.instant()
-        val currentDate = LocalDate.ofInstant(now, StartDailyGameUseCase.DAILY_TIME_ZONE)
+        val currentDate = now.atZone(StartDailyGameUseCase.DAILY_TIME_ZONE).toLocalDate()
         gameRepository.expirePreviousDailySessions(
             currentDate = currentDate,
             expiredAtEpochMs = now.toEpochMilli(),
