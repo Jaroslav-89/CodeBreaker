@@ -132,3 +132,123 @@ fun HomeScreen(
         )
     }
 }
+
+@Composable
+private fun ModeCard(
+    title: String,
+    description: String,
+    action: String,
+    accent: Color,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = CyberSurface),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = title,
+                color = accent,
+                style = MaterialTheme.typography.titleLarge,
+                letterSpacing = 2.sp,
+            )
+            Text(
+                text = description,
+                color = CyberText,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Button(
+                onClick = onClick,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accent,
+                    contentColor = Color(0xFF07111A),
+                    disabledContainerColor = CyberOutline,
+                    disabledContentColor = CyberText,
+                ),
+            ) {
+                Text(action, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatsPanel(state: GameUiState) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = CyberSurfaceRaised),
+        border = BorderStroke(1.dp, CyberOutline),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                text = "СТАТИСТИКА",
+                color = NeonAmber,
+                style = MaterialTheme.typography.titleMedium,
+                letterSpacing = 2.sp,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                StatValue(
+                    modifier = Modifier.weight(1f),
+                    label = "ПАРТИЙ",
+                    value = state.stats.completedGames.toString(),
+                    tint = CyberText,
+                )
+                StatValue(
+                    modifier = Modifier.weight(1f),
+                    label = "ПОБЕД",
+                    value = state.stats.wins.toString(),
+                    tint = NeonGreen,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                StatValue(
+                    modifier = Modifier.weight(1f),
+                    label = "ПОРАЖЕНИЙ",
+                    value = state.stats.losses.toString(),
+                    tint = NeonPink,
+                )
+                StatValue(
+                    modifier = Modifier.weight(1f),
+                    label = "ПОБЕДЫ",
+                    value = state.stats.winRatePercent.toInt().toString() + "%",
+                    tint = NeonCyan,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatValue(
+    modifier: Modifier = Modifier,
+    label: String,
+    value: String,
+    tint: Color,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.Start,
+    ) {
+        Text(value, color = tint, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+        Spacer(Modifier.height(2.dp))
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
+    }
+}
+
