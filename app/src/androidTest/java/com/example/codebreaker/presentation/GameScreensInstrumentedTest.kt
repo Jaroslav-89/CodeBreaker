@@ -123,7 +123,11 @@ class GameScreensInstrumentedTest {
         }
 
         composeRule.onNodeWithText("ПРОВЕРИТЬ КОД").assertIsDisplayed()
-        composeRule.onNodeWithText("ИСТОРИЯ ПОПЫТОК").assertIsDisplayed()
+        composeRule.onNodeWithText("ИСТОРИЯ ПОПЫТОК")
+            .performScrollTo()
+            .assertIsDisplayed()
+        // The information column scrolls independently; the action column stays visible.
+        composeRule.onNodeWithText("ПРОВЕРИТЬ КОД").assertIsDisplayed()
     }
 
     @Test
@@ -280,9 +284,13 @@ class GameScreensInstrumentedTest {
         composeRule.onNodeWithText("ТРЕНИРОВОЧНАЯ СЕССИЯ").assertIsDisplayed()
         composeRule.onNodeWithText("ПОПЫТОК ОСТАЛОСЬ: 7").assertIsDisplayed()
         composeRule.onNodeWithText("ТВОЯ КОМБИНАЦИЯ").assertIsDisplayed()
-        composeRule.onNodeWithText("ИСТОРИЯ ПОПЫТОК").assertIsDisplayed()
+        composeRule.onNodeWithText("ИСТОРИЯ ПОПЫТОК")
+            .performScrollTo()
+            .assertIsDisplayed()
         composeRule.onNodeWithText("1234").assertIsDisplayed()
         composeRule.onNodeWithText("0").assertIsDisplayed()
+        // Scrolling the left information column must not hide the right-side controls.
+        composeRule.onNodeWithText("ПРОВЕРИТЬ КОД").assertIsDisplayed()
         composeRule.onNodeWithText("⌫").assertIsDisplayed()
         composeRule.onNodeWithText("ПРОВЕРИТЬ КОД").assertIsDisplayed()
 
