@@ -78,7 +78,13 @@ fun GameScreen(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        // In compact landscape, let the information/history side
+                        // scroll independently while keeping the keypad fixed.
+                        .then(
+                            if (compactLayout) Modifier.verticalScroll(rememberScrollState())
+                            else Modifier
+                        ),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     GameHeader(
@@ -109,11 +115,15 @@ fun GameScreen(
                             maxLines = 2,
                         )
                     }
-                    GuessHistory(
-                        guesses = state.guesses,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        autoScrollToLatest = true,
-                    )
+                    if (compactLayout) {
+                        GuessHistoryContent(guesses = state.guesses)
+                    } else {
+                        GuessHistory(
+                            guesses = state.guesses,
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            autoScrollToLatest = true,
+                        )
+                    }
                 }
 
                 // Right column: numeric keypad and primary submit action.

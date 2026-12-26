@@ -92,7 +92,7 @@ class GameScreensInstrumentedTest {
     }
 
     @Test
-    fun ultraShortGameViewportCanScrollToSubmitAction() {
+    fun ultraShortLandscapeGameKeepsSubmitAndHistoryAccessible() {
         val activeSession = GameSession(
             id = "training:ultra-compact-ui",
             mode = GameMode.TRAINING,
@@ -122,9 +122,8 @@ class GameScreensInstrumentedTest {
             }
         }
 
-        composeRule.onNodeWithText("ПРОВЕРИТЬ КОД")
-            .performScrollTo()
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("ПРОВЕРИТЬ КОД").assertIsDisplayed()
+        composeRule.onNodeWithText("ИСТОРИЯ ПОПЫТОК").assertIsDisplayed()
     }
 
     @Test
