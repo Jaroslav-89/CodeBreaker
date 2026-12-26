@@ -285,7 +285,7 @@ Koin модули:
 
 UseCase-границы: `StartDailyGameUseCase`, `StartTrainingGameUseCase`, `GetActiveGameUseCase`, `ExpirePreviousDailyGameUseCase` и `GetGameStatsUseCase`. Koin-модули разделены на Domain, Database и Repository.
 
-Room schema v1 экспортирована Room Gradle Plugin и зафиксирована в `app/schemas/com.example.codebreaker.data.local.database.AppDatabase/1.json`. Она включает уникальные индексы сессий, composite unique индекс попытки и FK с CASCADE. Room/repository Unit-тесты и debug-сборка прошли GitHub Actions run #36; PR #5 ожидает merge.
+Room schema v1 экспортирована Room Gradle Plugin и зафиксирована в `app/schemas/com.example.codebreaker.data.local.database.AppDatabase/1.json`. Она включает уникальные индексы сессий, composite unique индекс попытки и FK с CASCADE. Room/repository Unit-тесты и debug-сборка прошли PR run #37; merge commit PR #5 и post-merge run #38 на `dev` также завершились success.
 
 
 ## 12. Командование ходом и время
@@ -300,3 +300,21 @@ Room schema v1 экспортирована Room Gradle Plugin и зафикси
 ## 13. Принцип реализации
 
 Не создавать весь список файлов авансом. Реализовывать вертикальными небольшими этапами: тестируемый domain → data/persistence → UI → SDK. Каждая feature-ветка должна иметь ограниченный объём и понятные критерии приёмки.
+
+
+## 14. Presentation: первый UI-вертикальный срез
+
+В ветке `feature/gameplay-ui` в PR #6 добавлен первый работающий слой интерфейса:
+
+- `GameViewModel` владеет приватным `MutableStateFlow<GameUiState>` и отдаёт наружу read-only `StateFlow`. UI-state включает текущий маршрут, сессию, историю попыток, частичный ввод, статистику и флаги загрузки/занятости.
+- ViewModel зависит только от UseCase: `StartDailyGameUseCase`, `StartTrainingGameUseCase`, `GetActiveTrainingGameUseCase`, `GetGameHistoryUseCase`, `GetGameStatsUseCase`, `SubmitGuessUseCase`. Прямого обращения presentation к DAO или Repository нет.
+- `GetGameHistoryUseCase` изолирует загрузку истории от инфраструктурного Repository API.
+- `HomeScreen` показывает ежедневный режим, тренировку с возможностью продолжить активную сессию и краткую статистику.
+- `GameScreen` отображает четыре цифры, экранную цифровую клавиатуру, удаление последней цифры и историю с результатом каждой попытки.
+- `ResultScreen` показывает секрет только после WON/LOST; незавершённая сессия не раскрывает секрет через результат.
+- `CodeBreakerApp` связывает HOME/GAME/RESULT; `MainActivity` использует Activity-scoped ViewModel.
+- Ввод ограничивает повторные цифры и длину четыре символа; окончательная валидация и переходы статусов остаются в Domain/Data.
+- Экраны используют системные status/navigation insets и вертикальную прокрутку; компактные устройства всё ещё требуют ручной проверки.
+- ViewModel Unit-тесты покрывают блокировку дублирующей цифры, удаление символа и сохранение выигрышного хода.
+
+Это промежуточный UI-срез, а не завершённый этап: отдельный экран подробной статистики, визуальная проверка на эмуляторе/устройстве и итоговый CI acceptance остаются обязательными.

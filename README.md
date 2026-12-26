@@ -11,7 +11,7 @@
 
 ## Текущий статус разработки
 
-Этап 1 — Domain-движок — слит в `dev` через PR #4. Этап 2 — Room persistence — реализован, проверен GitHub Actions run #36 и подготовлен к merge: PR #5 открыт в `dev`. Сгенерированная Room schema v1 хранится в `app/schemas`. Актуальный статус — в [PROJECT_STATE.md](docs/PROJECT_STATE.md) и [ROADMAP.md](docs/ROADMAP.md).
+Этап 1 — Domain-движок — слит в `dev` через PR #4. Этап 2 — Room persistence — слит через PR #5 (merge commit `f0f64f0`); Room schema v1 хранится в `app/schemas`, post-merge CI run #38 завершился успешно. Этап 3 — основные игровые экраны — начат: на `feature/gameplay-ui` реализован первый офлайн-вертикальный срез (главная, два режима, игровая клавиатура, история, результат, ViewModel/StateFlow); PR #6 открыт в `dev`. Текущий статус CI и следующие задачи зафиксированы в [PROJECT_STATE.md](docs/PROJECT_STATE.md).
 
 ## Облачная сборка и проверки
 

@@ -177,7 +177,7 @@ private fun StatsPanel(state: GameUiState) {
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
                 text = "СТАТИСТИКА",
@@ -187,20 +187,53 @@ private fun StatsPanel(state: GameUiState) {
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                StatValue(label = "ПАРТИЙ", value = state.stats.completedGames.toString(), tint = CyberText)
-                StatValue(label = "ПОБЕД", value = state.stats.wins.toString(), tint = NeonGreen)
-                StatValue(label = "ПОРАЖЕНИЙ", value = state.stats.losses.toString(), tint = NeonPink)
-                StatValue(label = "ПОБЕДЫ", value = state.stats.winRatePercent.toInt().toString() + "%", tint = NeonCyan)
+                StatValue(
+                    modifier = Modifier.weight(1f),
+                    label = "ПАРТИЙ",
+                    value = state.stats.completedGames.toString(),
+                    tint = CyberText,
+                )
+                StatValue(
+                    modifier = Modifier.weight(1f),
+                    label = "ПОБЕД",
+                    value = state.stats.wins.toString(),
+                    tint = NeonGreen,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                StatValue(
+                    modifier = Modifier.weight(1f),
+                    label = "ПОРАЖЕНИЙ",
+                    value = state.stats.losses.toString(),
+                    tint = NeonPink,
+                )
+                StatValue(
+                    modifier = Modifier.weight(1f),
+                    label = "ПОБЕДЫ",
+                    value = state.stats.winRatePercent.toInt().toString() + "%",
+                    tint = NeonCyan,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun StatValue(label: String, value: String, tint: Color) {
-    Column(horizontalAlignment = Alignment.Start) {
+private fun StatValue(
+    modifier: Modifier = Modifier,
+    label: String,
+    value: String,
+    tint: Color,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.Start,
+    ) {
         Text(value, color = tint, fontWeight = FontWeight.Bold, fontSize = 22.sp)
         Spacer(Modifier.height(2.dp))
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
