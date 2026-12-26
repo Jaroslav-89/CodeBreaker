@@ -3,6 +3,7 @@ package com.example.codebreaker.presentation.game
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.codebreaker.domain.model.GameMode
 import com.example.codebreaker.domain.model.GameSession
 import com.example.codebreaker.domain.model.GameStatus
 import com.example.codebreaker.domain.usecase.GetActiveTrainingGameUseCase
@@ -43,6 +44,40 @@ class GameViewModel(
 
     fun startTrainingGame() {
         openGame { startTrainingGameUseCase() }
+    }
+
+    fun openStatistics() {
+        if (_uiState.value.isBusy) return
+        _uiState.update {
+            it.copy(isBusy = true, isLoading = false, errorMessage = null)
+        }
+
+        viewModelScope.launch {
+            try {
+                val overall = getGameStatsUseCase()
+                val daily = getGameStatsUseCase(GameMode.DAILY)
+                val training = getGameStatsUseCase(GameMode.TRAINING)
+                _uiState.update {
+                    it.copy(
+                        route = GameRoute.STATISTICS,
+                        stats = overall,
+                        dailyStats = daily,
+                        trainingStats = training,
+                        isBusy = false,
+                        errorMessage = null,
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isBusy = false,
+                        errorMessage = "Не удалось загрузить статистику. Попробуйте ещё раз.",
+                    )
+                }
+            }
+        }
     }
 
     fun addDigit(digit: Char) {

@@ -9,6 +9,7 @@ enum class GameRoute {
     HOME,
     GAME,
     RESULT,
+    STATISTICS,
 }
 
 data class GameUiState(
@@ -20,14 +21,9 @@ data class GameUiState(
     val session: GameSession? = null,
     val guesses: List<Guess> = emptyList(),
     val currentInput: String = "",
-    val stats: GameStats = GameStats(
-        completedGames = 0,
-        wins = 0,
-        losses = 0,
-        winRatePercent = 0.0,
-        averageAttemptsToWin = null,
-        bestAttemptsToWin = null,
-    ),
+    val stats: GameStats = emptyGameStats(),
+    val dailyStats: GameStats = emptyGameStats(),
+    val trainingStats: GameStats = emptyGameStats(),
     val errorMessage: String? = null,
 ) {
     val remainingAttempts: Int
@@ -60,3 +56,12 @@ data class GameUiState(
             currentInput.length == 4 &&
             !isBusy
 }
+
+private fun emptyGameStats() = GameStats(
+    completedGames = 0,
+    wins = 0,
+    losses = 0,
+    winRatePercent = 0.0,
+    averageAttemptsToWin = null,
+    bestAttemptsToWin = null,
+)

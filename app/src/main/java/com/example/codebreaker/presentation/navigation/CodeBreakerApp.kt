@@ -8,6 +8,7 @@ import com.example.codebreaker.presentation.game.GameScreen
 import com.example.codebreaker.presentation.game.GameUiState
 import com.example.codebreaker.presentation.home.HomeScreen
 import com.example.codebreaker.presentation.result.ResultScreen
+import com.example.codebreaker.presentation.statistics.StatisticsScreen
 
 @Composable
 fun CodeBreakerApp(
@@ -17,6 +18,7 @@ fun CodeBreakerApp(
     onAddDigit: (Char) -> Unit,
     onDeleteDigit: () -> Unit,
     onSubmitGuess: () -> Unit,
+    onOpenStatistics: () -> Unit,
     onHome: () -> Unit,
 ) {
     // Keep consuming system Back while a persistence operation is pending.
@@ -31,6 +33,7 @@ fun CodeBreakerApp(
             state = state,
             onStartDaily = onStartDaily,
             onStartTraining = onStartTraining,
+            onOpenStatistics = onOpenStatistics,
         )
 
         GameRoute.GAME -> GameScreen(
@@ -54,8 +57,16 @@ fun CodeBreakerApp(
                     state = state,
                     onStartDaily = onStartDaily,
                     onStartTraining = onStartTraining,
+                    onOpenStatistics = onOpenStatistics,
                 )
             }
         }
+
+        GameRoute.STATISTICS -> StatisticsScreen(
+            overall = state.stats,
+            daily = state.dailyStats,
+            training = state.trainingStats,
+            onBack = onHome,
+        )
     }
 }
