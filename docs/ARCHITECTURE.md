@@ -344,3 +344,19 @@ Code Review PR #6 выявил три P2 и исправления добавл�
 - `ExpirePreviousDailyGameUseCase` вычисляет текущую дату по `Europe/Moscow` через внедрённый `Clock` и вызывается во время Home refresh; старые незавершённые DAILY-сессии переводятся в `EXPIRED` без ожидания старта следующей партии.
 
 Для commit `7942b1a` CI run #51 подтвердил Unit-тесты, debug-сборку и upload APK/schema artifact. Ручная проверка compact/landscape, result history toggle, auto-scroll и Android Sharesheet остаётся обязательной перед закрытием UI-этапа.
+
+## 16. Регрессионная проверка UI на Android Emulator
+
+В PR #6 добавлены instrumentation tests в `app/src/androidTest/java/com/example/codebreaker/presentation/GameScreensInstrumentedTest.kt`:
+
+- `resultHistoryCanBeExpandedAndCollapsed` — показывает и скрывает временную диагностическую историю, проверяет комбинацию и bulls/cows.
+- `resultActionsRemainReachableOnShortViewport` — проверяет прокрутку действий ResultScreen при 360×320 dp.
+- `compactGameKeepsDigitKeysAndSubmitActionVisible` — проверяет компактную раскладку GAME при 360×480 dp.
+- `ultraShortGameViewportCanScrollToSubmitAction` — проверяет полный scroll fallback при 360×340 dp.
+- `resultDisplaysTrainingStartError` — проверяет отображение ошибки при неудачном старте новой тренировки.
+
+Workflow `.github/workflows/android-ci.yml` последовательно запускает `:app:testDebugUnitTest`, `:app:assembleDebug` и `:app:connectedDebugAndroidTest`. Эмулятор запускается через `reactivecircus/android-emulator-runner@v2.38.0`, action закреплён по commit SHA `a421e43855164a8197daf9d8d40fe71c6996bb0d`; перед ним Linux runner настраивает KVM. Используется Android Emulator API 35 / Google APIs.
+
+В ViewModel добавлена защита DAILY-сессии при смене даты во время открытой игры: expiry use case возвращает текущую Moscow LocalDate, активная вчерашняя партия закрывается при foreground/midnight refresh, а submit повторно проверяет дату непосредственно перед вызовом repository. Устаревший ход не записывается. ResultScreen получает `errorMessage` из GameUiState и показывает его рядом с действиями. В ultra-compact GAME layout (<400 dp) прокручивается вся колонка, поэтому клавиатура и submit остаются доступны.
+
+CI run #56 на commit `99af016` завершился success: Unit-тесты, debug-сборка, KVM setup, Compose instrumentation tests и upload APK/Room schema artifact прошли. Artifact ID `17904731743`, срок хранения до 2027-01-02. Ручную проверку на физическом Android-устройстве это не заменяет.

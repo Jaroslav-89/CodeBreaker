@@ -11,7 +11,7 @@
 
 ## Текущий статус разработки
 
-Этап 1 — Domain-движок — слит в `dev` через PR #4. Этап 2 — Room persistence — слит через PR #5 (merge commit `f0f64f0`); Room schema v1 хранится в `app/schemas`, post-merge CI run #38 завершился успешно. Этап 3 — основные игровые экраны — продолжается в PR #6 (`feature/gameplay-ui`): главный экран, режимы DAILY/TRAINING, игровой ввод, история попыток, результат и подробная статистика реализованы. На экране результата добавлена временная диагностическая кнопка «История попыток» с раскрытием сохранённых комбинаций и обратной связи; также добавлены автопрокрутка активной истории к последней попытке, компактная клавиатура и безопасный Sharesheet для побед. Коммит `7942b1a` прошёл CI run #51: Unit-тесты, debug APK и Room schema artifact успешно собраны/опубликованы. PR #6 остаётся открытым; ручная проверка UI и повторное Code Review продолжаются. Текущий статус и следующий шаг — в [PROJECT_STATE.md](docs/PROJECT_STATE.md).
+Этап 1 — Domain-движок — слит в `dev` через PR #4. Этап 2 — Room persistence — слит через PR #5 (merge commit `f0f64f0`); Room schema v1 хранится в `app/schemas`, post-merge CI run #38 завершился успешно. Этап 3 — основные игровые экраны — продолжается в PR #6 (`feature/gameplay-ui`): главный экран, DAILY/TRAINING, игровой ввод, история, результат и подробная статистика реализованы. На экране результата есть временная диагностическая кнопка «История попыток», раскрывающая сохранённые комбинации и подсказки; её можно убрать после тестирования. Добавлены Sharesheet без секрета, автопрокрутка истории к последней попытке, компактная раскладка клавиатуры, обработка московской полуночи во время активной DAILY-партии и показ ошибок повторного запуска тренировки. CI run #56 на commit `99af016` завершился `success`: Unit-тесты, debug APK, Compose UI tests на Android Emulator и upload APK/Room schema artifact прошли. PR #6 открыт; ручная проверка на физическом устройстве остаётся перед закрытием UI-этапа. Текущий статус — в [PROJECT_STATE.md](docs/PROJECT_STATE.md).
 
 ## Облачная сборка и проверки
 
@@ -19,7 +19,7 @@ GitHub Actions workflow: [`.github/workflows/android-ci.yml`](.github/workflows/
 
 Автоматически запускается при push в `dev`/`master` и при открытии или обновлении PR с целевой веткой `dev`/`master`. Также доступен ручной запуск через GitHub Actions.
 
-Workflow использует Temurin JDK 21, Android SDK Platform 37, запускает Unit-тесты и собирает debug APK. Debug APK и экспортированная Room schema доступны в Artifacts соответствующего запуска GitHub Actions в течение 7 дней. Release-пакет и публикация в магазин этим workflow не выполняются.
+Workflow использует Temurin JDK 21, Android SDK Platform 37, запускает Unit-тесты и собирает debug APK, затем выполняет `:app:connectedDebugAndroidTest` на Android Emulator (API 35, Google APIs, KVM). Debug APK и экспортированная Room schema доступны в Artifacts соответствующего запуска GitHub Actions в течение 7 дней. Release-пакет и публикация в магазин этим workflow не выполняются.
 
 ## Git-стратегия
 - `master` — стабильная ветка релизов.

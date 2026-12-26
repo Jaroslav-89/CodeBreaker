@@ -3,7 +3,7 @@
 > Основная точка передачи контекста между чатами. В начале новой сессии сверять этот файл с фактическим состоянием GitHub.
 
 **Последнее обновление:** 2026-12-26  
-**Состояние:** Этапы 1 (Domain) и 2 (Room persistence) завершены и интегрированы в `dev`. Этап 3 (UI) продолжается в PR #6. CI run #43 подтвердил первые исправления Code Review; run #47 успешно проверил экран подробной статистики и базовый UI-срез; run #49 подтвердил исправления московской смены даты, независимого скролла истории и подписи процента побед. В commit `7942b1a` добавлены временная кнопка истории на экране результата, автопрокрутка истории к последней попытке, компактная раскладка клавиатуры, Sharesheet для побед без раскрытия секрета и истечение старых DAILY-сессий при обновлении главного экрана. CI run #51 на commit `7942b1a` завершился success: Unit-тесты, debug APK и Room schema artifact прошли. Ручная проверка UI на устройстве ещё не выполнялась; повторное автоматическое Code Review после run #51 ожидается.
+**Состояние:** Этапы 1 (Domain) и 2 (Room persistence) завершены и интегрированы в `dev`. Этап 3 (UI) продолжается в PR #6. В commit `7942b1a` добавлены временная история результата, автопрокрутка попыток, компактная клавиатура, Sharesheet без секрета и истечение старых DAILY-сессий при Home refresh. В commit `91be2f0` исправлены три замечания Code Review: ультракороткий GAME viewport прокручивает весь экран; DAILY-сессия истекает при московской полуночи даже во время открытой партии, а устаревший ход не сохраняется; ошибка запуска новой тренировки отображается на ResultScreen. CI run #56 на code/test commit `99af016` завершился `success`: Unit-тесты, debug-сборка, Compose instrumentation tests на Android Emulator и загрузка APK/Room schema artifact прошли. Codex Code Review на code commit `91be2f0` завершился без major issues; все review threads закрыты. Автоматическая проверка UI на эмуляторе выполнена; ручная проверка на физическом устройстве остаётся незавершённой.
 
 ## 1. Продукт и MVP
 
@@ -28,7 +28,7 @@ Code Breaker — Android-игра «Быки и коровы» с киберпа
 Снимок фактического состояния на 2026-12-26:
 - `master`: `2763e1187be9e6b38bed1b94a70c503dbaf2ac72` (исходный scaffold; default branch GitHub).
 - `dev`: `f0f64f026d2aaecfcfa323b2cc9e0c2d51a164e4` — merge commit PR #5.
-- Текущая рабочая ветка: `feature/gameplay-ui`, создана от актуального `dev`; PR #6 открыт в `dev`. Последний code commit: `7942b1ac94fc76a83aaab4db4f9ed730c455555f`; CI run #51 на этот commit завершился success. Документация обновляется следующим commit.
+- Текущая рабочая ветка: `feature/gameplay-ui`, создана от `dev`; PR #6 открыт в `dev`. Последний code/test commit: `99af016c4de852c46dac569b40707b1594a96da2`; CI run #56 на этот commit завершился success. Документация обновляется отдельным следующим commit.
 - PR #1 — [инициализация документации](https://github.com/Jaroslav-89/CodeBreaker/pull/1) — merged.
 - PR #2 — [GitHub Actions CI](https://github.com/Jaroslav-89/CodeBreaker/pull/2) — merged.
 - PR #3 — [фиксация состояния CI](https://github.com/Jaroslav-89/CodeBreaker/pull/3) — merged.
@@ -108,10 +108,12 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 - StatisticsScreen: отдельные сводки «Все игры», «Код дня» и «Тренировка»; количество партий, побед, поражений, процент побед, среднее число попыток для победы и лучший результат. Данные загружаются через GetGameStatsUseCase и прокручиваются на коротких экранах. Приватные компоненты ModeCard/StatsPanel/StatValue в HomeScreen восстановлены после compile failure CI run #44.
 - GameViewModel с приватным MutableStateFlow и публичным StateFlow; состояния загрузки/занятости/ошибки; UI вызывает UseCase, не Room/DAO/Repository.
 - GetGameHistoryUseCase и GetTodayDailyGameUseCase с регистрацией в Koin. Новый reusable composable `GuessHistory` используется и на экране игры, и в диагностическом раскрытии результата; при добавлении/восстановлении попыток игровая история автоматически прокручивается к последней записи.
-- `ExpirePreviousDailyGameUseCase` теперь использует внедрённый `Clock` и вызывается при загрузке/обновлении Home; незавершённые DAILY-сессии более ранней московской даты получают `EXPIRED` до чтения текущей карточки.
+- `ExpirePreviousDailyGameUseCase` использует внедрённый `Clock` и возвращает текущую московскую дату. Он вызывается при Home refresh и при проверке открытой DAILY-партии; если полночь проходит во время GAME, предыдущая сессия становится `EXPIRED`, пользователь возвращается на Home, а устаревшая попытка блокируется до сохранения.
 - Системный Back во время асинхронного сохранения поглощается без навигации; ViewModel также игнорирует `returnHome()`, пока идёт запись.
-- ResultScreen прокручивается по вертикали, чтобы действия оставались доступны при маленькой высоте, landscape и увеличенном шрифте.
-- Добавлены ViewModel tests на доступно/продолжить/выполнено для daily card, обновление карточки при переходе даты Europe/Moscow, игнорирование выхода во время незавершённого сохранения и загрузку статистики по всем режимам.
+- ResultScreen прокручивается по вертикали, чтобы действия оставались доступны при маленькой высоте, landscape и увеличенном шрифте; ошибки создания новой тренировки или загрузки её истории отображаются на самом экране результата.
+- `GameScreen` переключается в ultra-compact режим при высоте менее 400 dp: вся игровая колонка становится прокручиваемой, чтобы клавиатура и кнопка «ПРОВЕРИТЬ КОД» оставались доступны даже в коротком split-screen/landscape окне.
+- Добавлены ViewModel tests на состояния DAILY-карточки, смену московской даты, истечение DAILY во время открытой игры, запрет устаревшего хода после полуночи, сохранение истории результата, ошибки старта тренировки, pending write и загрузку статистики по режимам.
+- Добавлены Compose instrumentation tests в `app/src/androidTest/.../GameScreensInstrumentedTest.kt`: раскрытие/скрытие истории на результате, доступность действий ResultScreen на высоте 320 dp, компактная клавиатура на 480 dp, ultra-compact прокрутка при 340 dp и отображение ошибки старта тренировки.
 - Activity-scoped ViewModel, Compose navigation по GameRoute и обработка системной кнопки Back.
 - Экраны используют statusBarsPadding/navigationBarsPadding; контент прокручивается для коротких экранов.
 - Unit-тесты: дубли цифр игнорируются, длина ввода ограничена 4, удаление последней цифры, успешная попытка сохраняется и переводит приложение к экрану результата.
@@ -124,8 +126,13 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 - Экран StatisticsScreen и тест загрузки общей статистики/DAILY/TRAINING добавлены в commit `dff3f47`/`1ad4f72`.
 - CI run #44 на `dff3f47` завершился failure из-за отсутствовавших в HomeScreen приватных composable `ModeCard` и `StatsPanel`; оба восстановлены в commit `d24f2e1`. Run #45 для head `1ad4f72` относится к устаревшей версии без восстановления; проверять следующий run на актуальном branch head.
 - **CI run #51** на code commit `7942b1ac94fc76a83aaab4db4f9ed730c455555f` завершился `success`: `:app:testDebugUnitTest`, `:app:assembleDebug` и upload debug APK/Room schema artifact прошли.
+- CI run #54 на `91be2f0` прошёл Unit/build, но был отменён при обновлении KVM-настройки workflow до начала завершённой эмуляторной проверки.
+- CI run #55 на `dbaa8b4` прошёл Unit/build и KVM, но упал при компиляции androidTest из-за неверного импорта `assertDoesNotExist`; этот импорт удалён в `99af016`.
+- **CI run #56** на code/test commit `99af016c4de852c46dac569b40707b1594a96da2` завершился `success`: `:app:testDebugUnitTest`, `:app:assembleDebug`, шаг `Enable KVM for Android emulator`, `:app:connectedDebugAndroidTest` и upload debug APK/Room schema artifact прошли.
+- Artifact `codebreaker-debug-apk`, ID `17904731743`, размер 12,738,383 bytes, expires `2027-01-02T09:30:39Z`.
 - Локальная Gradle-сборка не запускалась.
-- Эмулятор/физическое устройство не запускались. Поэтому временная кнопка истории результата, авто-scroll, компактная keypad-раскладка, Sharesheet и landscape/short viewport пока подтверждены только кодом и CI; ручной UI acceptance не выполнен.
+- GitHub Actions Android Emulator API 35 (Google APIs) успешно запустил Compose instrumentation tests в run #56; автоматические UI-проверки кнопки истории, короткого/ультракороткого viewport, компактной клавиатуры и ошибки старта результата пройдены.
+- Физический телефон/локальный эмулятор разработчика не запускался. Нужна ручная проверка на целевом устройстве: insets, реальные размеры/шрифты, поворот Activity, Sharesheet и поведение перехода через полночь при активной партии.
 - Экран подробной статистики реализован; CI run #47 подтвердил его. Ручная проверка узких экранов/поворота Activity остаётся открытой задачей.
 - PR #6 не сливать без согласования с пользователем.
 
@@ -142,19 +149,20 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 
 ## 8. Что остаётся после текущего UI-среза
 
-- [x] CI run #51 подтвердил тесты, debug APK и schema artifact для result history button, auto-scroll, compact keypad, safe result share и expiration of old daily sessions.
-- [~] Этап 3 — проверить UI на эмуляторе/устройстве; ручной acceptance ещё открыт.
+- [x] CI run #56 подтвердил Unit/build и Compose UI instrumentation на Android Emulator API 35; опубликован debug APK + Room schema artifact.
+- [x] Автоматические UI-сценарии: result history toggle, ResultScreen короткий viewport 320 dp, compact GAME 480 dp, ultra-compact GAME 340 dp и показ error message.
+- [~] Этап 3 — физическая проверка на целевом Android-устройстве и итоговый ручной UI acceptance ещё открыты.
 - [x] Добавлен отдельный экран подробной статистики с разбивкой по всем играм, DAILY и TRAINING; run #47 успешно проверил сборку и Unit-тесты.
-- [ ] Проверить адаптацию на компактных экранах и landscape, системные insets, независимый скролл истории и auto-scroll, кнопку истории на экране результата, Sharesheet, поворот Activity и возврат в незавершённую сессию.
+- [ ] Провести ручную проверку на физическом устройстве: landscape, системные insets, реальную клавиатуру/размеры, независимый скролл и auto-scroll, кнопку истории результата, Sharesheet, поворот Activity и восстановление незавершённой сессии.
 - [ ] После закрытия Этапа 3 перейти к Этапу 4 — Yandex Mobile Ads и AppMetrica.
 - [ ] Этап 5 — release build, app ID, оформление, подпись, RuStore.
 
 ## 9. Следующие действия
 
-1. Проверить результат повторного Code Review на новом head `7942b1a`; обработать новые обоснованные findings, если они появятся.
-2. Провести ручную UI-проверку на эмуляторе/устройстве: кнопку истории результата и список попыток, авто-scroll, compact keypad, Sharesheet без секрета, смену московской даты, pending submit + system Back, landscape/short viewport, Statistics и восстановление после пересоздания Activity.
-3. После ручной проверки и согласования слить PR #6 в `dev`; без отдельного подтверждения merge не выполнять.
-4. Затем перейти к следующему этапу: Yandex Mobile Ads и AppMetrica.
+1. Провести ручную UI-проверку на физическом Android-устройстве: кнопку истории результата, авто-scroll, compact/ultra-compact layout, Sharesheet без секрета, смену московской даты во время активной DAILY-партии, pending submit + system Back, insets, поворот Activity, Statistics и восстановление после пересоздания Activity.
+2. После ручной проверки и явного согласования слить PR #6 в `dev`; самостоятельно merge не выполнять.
+3. После merge создать `feature/ads-analytics` от актуального `dev` и начать Этап 4 по ROADMAP.
+4. Если физического устройства нет, зафиксировать этот факт и согласовать с пользователем, достаточно ли ему CI emulator acceptance для закрытия UI-этапа.
 
 ## 10. Работа при выключенном компьютере
 
