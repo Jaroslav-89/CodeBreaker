@@ -3,7 +3,7 @@
 > Основная точка передачи контекста между чатами. В начале новой сессии сверять этот файл с фактическим состоянием GitHub.
 
 **Последнее обновление:** 2026-12-26  
-**Состояние:** Этапы 1 (Domain) и 2 (Room persistence) завершены и интегрированы в `dev`. Этап 3 (UI) продолжается в PR #6. В commit `7942b1a` добавлены временная история результата, автопрокрутка попыток, компактная клавиатура, Sharesheet без секрета и истечение старых DAILY-сессий при Home refresh. В commit `91be2f0` исправлены три замечания Code Review: ультракороткий GAME viewport прокручивает весь экран; DAILY-сессия истекает при московской полуночи даже во время открытой партии, а устаревший ход не сохраняется; ошибка запуска новой тренировки отображается на ResultScreen. CI run #56 на code/test commit `99af016` завершился `success`: Unit-тесты, debug-сборка, Compose instrumentation tests на Android Emulator и загрузка APK/Room schema artifact прошли. В commit `cef2aaf` добавлены экран «Правила игры» с примером 0834 / 8134 и UI-тест перехода с главного экрана; после исправления accessibility-селектора CI run #61 на commit `dc86040` завершился success. В commit `1a41153` добавлены новая неоновая launcher icon, adaptive/round resources и monochrome вариант. В следующем commit исправлено подключение бинарного WebP в Git tree; CI run #63 проверяет фактический bitmap, manifest resources, сборку и UI-тесты. Codex Code Review на code commit `91be2f0` завершился без major issues; все review threads закрыты. Автоматическая проверка UI на эмуляторе выполнена; ручная проверка на физическом устройстве остаётся незавершённой.
+**Состояние:** Этапы 1 (Domain) и 2 (Room persistence) завершены и интегрированы в `dev`. Этап 3 (UI) продолжается в PR #6. В commit `7942b1a` добавлены временная история результата, автопрокрутка попыток, компактная клавиатура, Sharesheet без секрета и истечение старых DAILY-сессий при Home refresh. В commit `91be2f0` исправлены три замечания Code Review: ультракороткий GAME viewport прокручивает весь экран; DAILY-сессия истекает при московской полуночи даже во время открытой партии, а устаревший ход не сохраняется; ошибка запуска новой тренировки отображается на ResultScreen. CI run #56 на code/test commit `99af016` завершился `success`: Unit-тесты, debug-сборка, Compose instrumentation tests на Android Emulator и загрузка APK/Room schema artifact прошли. В commit `cef2aaf` добавлены экран «Правила игры» с примером 0834 / 8134 и UI-тест перехода с главного экрана; после исправления accessibility-селектора CI run #61 на commit `dc86040` завершился success. В commit `1a41153` добавлены новая неоновая launcher icon, adaptive/round resources и monochrome вариант. В commit `0f1f23b` исправлено размещение бинарного WebP и масштабирование foreground. CI run #64 на этом commit завершился success: Unit, debug build, Compose instrumentation tests, KVM и upload APK/schema artifact прошли. Codex Code Review на code commit `91be2f0` завершился без major issues; все review threads закрыты. Автоматическая проверка UI на эмуляторе выполнена; ручная проверка на физическом устройстве остаётся незавершённой.
 
 ## 1. Продукт и MVP
 
@@ -28,7 +28,7 @@ Code Breaker — Android-игра «Быки и коровы» с киберпа
 Снимок фактического состояния на 2026-12-26:
 - `master`: `2763e1187be9e6b38bed1b94a70c503dbaf2ac72` (исходный scaffold; default branch GitHub).
 - `dev`: `f0f64f026d2aaecfcfa323b2cc9e0c2d51a164e4` — merge commit PR #5.
-- Текущая рабочая ветка: `feature/gameplay-ui`, создана от `dev`; PR #6 открыт в `dev`. Последний code/resource commit: `3b050562eccf663adeec15e907ec46c5f85409a0`; финальное исправление binary asset включено следующим commit; CI run #63 выполняется. Run #59 завершился failure только из-за UI-селектора, run #60 был отменён после следующего push; исправленная версия вместе с правилами прошла run #61.
+- Текущая рабочая ветка: `feature/gameplay-ui`, создана от `dev`; PR #6 открыт в `dev`. Последний code/resource commit: `0f1f23b918e828f5e35d54f58964d7e9f78ec0e3`; CI run #64 завершился success. Artifact `codebreaker-debug-apk`: ID `17905884206`, хранится до 2027-01-02. Run #59 завершился failure только из-за UI-селектора, run #60 был отменён после следующего push; исправленная версия вместе с правилами прошла run #61.
 - PR #1 — [инициализация документации](https://github.com/Jaroslav-89/CodeBreaker/pull/1) — merged.
 - PR #2 — [GitHub Actions CI](https://github.com/Jaroslav-89/CodeBreaker/pull/2) — merged.
 - PR #3 — [фиксация состояния CI](https://github.com/Jaroslav-89/CodeBreaker/pull/3) — merged.
@@ -117,13 +117,15 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 - Activity-scoped ViewModel, Compose navigation по GameRoute и обработка системной кнопки Back.
 - Экраны используют statusBarsPadding/navigationBarsPadding; контент прокручивается для коротких экранов.
 - Добавлен отдельный `RulesScreen`, открываемый кнопкой «ПРАВИЛА ИГРЫ» с главного экрана; описаны четыре уникальные цифры 0–9, ведущий ноль, определения быка и коровы, лимит 10 попыток и пример с секретом 0834 и ходом 8134. Строки секретного кода и хода доступны экранным дикторам через contentDescription; все instrumented tests этого экрана и навигации прошли CI run #61.
-- Добавлена неоновая иконка Code Breaker: замок, четыре цветные цифровые плитки и четыре индикатора подсказок. Подключены adaptive и round launcher icon, отдельный монохромный vector drawable для themed icons; текущий commit 1a41153 проверяется run #62.
+- Добавлена неоновая иконка Code Breaker: замок, четыре цветные цифровые плитки и четыре индикатора подсказок. Подключены adaptive и round launcher icon, отдельный монохромный vector drawable для themed icons; финальная resource-сборка и UI-regression tests прошли в CI run #64 на commit 0f1f23b.
 - Unit-тесты: дубли цифр игнорируются, длина ввода ограничена 4, удаление последней цифры, успешная попытка сохраняется и переводит приложение к экрану результата.
 
 Текущее ограничение проверки:
 - GitHub Actions run #61 на commit dc86040 завершился success: Unit-тесты, debug-сборка, Compose instrumentation tests на Android Emulator и upload APK/Room schema artifact прошли.
-- CI run #62 на icon commit 1a41153: Unit-тесты и debug-сборка завершились success, KVM setup прошёл; запуск выполнялся до исправления добавления бинарного файла, поэтому его нельзя считать окончательной проверкой ресурса.
-- CI run #63 проверяет commit с корректным бинарным WebP в drawable resource; результат ожидается. Локальная Gradle-сборка не запускалась.
+- CI run #62 на промежуточном icon commit 1a41153 отменён новым push.
+- **CI run #64** на итоговый code/resource commit 0f1f23b завершился success: Unit-тесты, `:app:assembleDebug`, KVM setup, `:app:connectedDebugAndroidTest` и upload `codebreaker-debug-apk` / Room schema artifact прошли.
+- Artifact ID `17905884206`, размер 12,772,365 bytes, срок хранения до 2027-01-02T10:20:38Z.
+- Локальная Gradle-сборка не запускалась.
 - GitHub Actions run #39 и #40 были отменены после последовательных push.
 - CI run #41 на commit `06331be17c1ed4fcf5309ee871c10e4294163f78` завершился `success`: `:app:testDebugUnitTest`, `:app:assembleDebug` и upload `codebreaker-debug-apk` artifact прошли.
 - CI run #43 на commit `5a97eab84f71bc89924ad42d192cc766881c9205` завершился `success`: все Unit-тесты, debug-сборка и upload APK/schema artifact прошли.

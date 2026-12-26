@@ -109,7 +109,7 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 Ветка: `release/1.0.0`, создаётся от проверенной `dev`; PR направляется в `master`.
 - [ ] Выбрать и зафиксировать окончательный applicationId.
 - [ ] Проверить актуальные версии targetSdk и требования магазина.
-- [~] Подготовить иконку приложения — готов неоновый artwork, подключены adaptive, round и monochrome launcher resources; исправлена упаковка бинарного WebP, финальную интеграцию проверяет CI run #63. После успешного CI отметить выполненной.
+- [x] Подготовить иконку приложения — готов неоновый artwork, подключены adaptive и round launcher resources и отдельная monochrome vector icon. CI run #64 подтвердил resource build, Unit, Compose UI tests и debug APK artifact upload.
 - [ ] Подготовить скриншоты, описание, возрастной рейтинг.
 - [ ] Подготовить политику конфиденциальности и сведения о рекламных SDK.
 - [ ] Протестировать release-сборку и подпись.
