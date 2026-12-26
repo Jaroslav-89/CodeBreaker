@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
                     onDeleteDigit = gameViewModel::removeLastDigit,
                     onSubmitGuess = gameViewModel::submitGuess,
                     onOpenStatistics = gameViewModel::openStatistics,
+                    onOpenRules = gameViewModel::openRules,
                     onHome = gameViewModel::returnHome,
                 )
             }

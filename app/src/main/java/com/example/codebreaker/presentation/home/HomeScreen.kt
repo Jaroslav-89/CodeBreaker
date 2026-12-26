@@ -49,6 +49,7 @@ fun HomeScreen(
     onStartDaily: () -> Unit,
     onStartTraining: () -> Unit,
     onOpenStatistics: () -> Unit,
+    onOpenRules: () -> Unit,
 ) {
     val dateLabel = LocalDate.now(ZoneId.of("Europe/Moscow"))
         .format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
@@ -79,6 +80,15 @@ fun HomeScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        OutlinedButton(
+            onClick = onOpenRules,
+            enabled = !state.isBusy && !state.isLoading,
+            modifier = Modifier.fillMaxWidth(),
+            border = BorderStroke(1.dp, CyberOutline),
+        ) {
+            Text("ПРАВИЛА ИГРЫ", color = NeonCyan, fontWeight = FontWeight.Bold)
+        }
 
         if (state.isLoading || state.isBusy) {
             CircularProgressIndicator(color = NeonCyan)

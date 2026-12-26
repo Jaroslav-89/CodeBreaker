@@ -100,6 +100,17 @@ class GameViewModel(
         openGame { startTrainingGameUseCase() }
     }
 
+    fun openRules() {
+        if (_uiState.value.isBusy) return
+        _uiState.update {
+            it.copy(
+                route = GameRoute.RULES,
+                isLoading = false,
+                errorMessage = null,
+            )
+        }
+    }
+
     fun openStatistics() {
         if (_uiState.value.isBusy) return
         _uiState.update {

@@ -10,6 +10,7 @@ enum class GameRoute {
     GAME,
     RESULT,
     STATISTICS,
+    RULES,
 }
 
 data class GameUiState(

@@ -3,6 +3,10 @@ package com.example.codebreaker.presentation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +21,7 @@ import com.example.codebreaker.domain.model.Guess
 import com.example.codebreaker.presentation.game.GameRoute
 import com.example.codebreaker.presentation.game.GameScreen
 import com.example.codebreaker.presentation.game.GameUiState
+import com.example.codebreaker.presentation.navigation.CodeBreakerApp
 import com.example.codebreaker.presentation.result.ResultScreen
 import com.example.codebreaker.ui.theme.CodeBreakerTheme
 import java.time.LocalDate
@@ -174,6 +179,41 @@ class GameScreensInstrumentedTest {
         composeRule.onNodeWithText("9").assertIsDisplayed()
         composeRule.onNodeWithText("⌫").assertIsDisplayed()
         composeRule.onNodeWithText("ПРОВЕРИТЬ КОД").assertIsDisplayed()
+    }
+
+    @Test
+    fun rulesCanBeOpenedFromHomeAndShowWorkedExample() {
+        composeRule.setContent {
+            var state by remember { mutableStateOf(GameUiState(isLoading = false)) }
+            CodeBreakerTheme {
+                CodeBreakerApp(
+                    state = state,
+                    onStartDaily = {},
+                    onStartTraining = {},
+                    onAddDigit = {},
+                    onDeleteDigit = {},
+                    onSubmitGuess = {},
+                    onOpenStatistics = {},
+                    onOpenRules = { state = state.copy(route = GameRoute.RULES) },
+                    onHome = { state = state.copy(route = GameRoute.HOME) },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("ПРАВИЛА ИГРЫ").performClick()
+        composeRule.onNodeWithText("ПРИМЕР").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Компьютер задумал:").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Твой ход:").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("0834").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("8134").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("БЫКА").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("КОРОВА").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Цифры 3 и 4 стоят на правильных местах — это 2 быка. Цифра 8 есть в секрете, но стоит на другом месте — это 1 корова. Цифры 1 нет в секрете, поэтому она не учитывается."
+        ).performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithText("← НА ГЛАВНУЮ").performScrollTo().performClick()
+        composeRule.onNodeWithText("CODE BREAKER").assertIsDisplayed()
     }
 
     private fun completedTraining() = GameSession(
