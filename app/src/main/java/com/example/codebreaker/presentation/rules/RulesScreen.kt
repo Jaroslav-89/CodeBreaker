@@ -194,7 +194,7 @@ private fun ExampleCodeRow(code: String, accent: Color) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .semantics { contentDescription = code },
+            .semantics(mergeDescendants = true) { contentDescription = code },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         code.forEach { digit ->

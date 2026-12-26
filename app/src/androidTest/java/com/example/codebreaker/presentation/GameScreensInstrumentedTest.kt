@@ -207,6 +207,10 @@ class GameScreensInstrumentedTest {
         composeRule.onNodeWithText("Твой ход:").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("0834").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("8134").performScrollTo().assertIsDisplayed()
+        // The four visual digits must be exposed as one complete code to TalkBack,
+        // not as four additional standalone text nodes.
+        composeRule.onNodeWithText("0").assertDoesNotExist()
+        composeRule.onNodeWithText("8").assertDoesNotExist()
         composeRule.onNodeWithText("БЫКА").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("КОРОВА").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
