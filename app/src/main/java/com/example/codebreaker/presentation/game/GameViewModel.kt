@@ -8,6 +8,7 @@ import com.example.codebreaker.domain.model.GameStatus
 import com.example.codebreaker.domain.usecase.GetActiveTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.GetGameHistoryUseCase
 import com.example.codebreaker.domain.usecase.GetGameStatsUseCase
+import com.example.codebreaker.domain.usecase.GetTodayDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.SubmitGuessUseCase
@@ -22,6 +23,7 @@ class GameViewModel(
     private val startDailyGameUseCase: StartDailyGameUseCase,
     private val startTrainingGameUseCase: StartTrainingGameUseCase,
     private val getActiveTrainingGameUseCase: GetActiveTrainingGameUseCase,
+    private val getTodayDailyGameUseCase: GetTodayDailyGameUseCase,
     private val getGameHistoryUseCase: GetGameHistoryUseCase,
     private val getGameStatsUseCase: GetGameStatsUseCase,
     private val submitGuessUseCase: SubmitGuessUseCase,
@@ -35,6 +37,7 @@ class GameViewModel(
     }
 
     fun startDailyGame() {
+        if (!_uiState.value.canOpenDaily) return
         openGame { startDailyGameUseCase() }
     }
 
@@ -125,6 +128,10 @@ class GameViewModel(
     }
 
     fun returnHome() {
+        // Do not discard an in-flight write: its completion must update the
+        // same game screen rather than overwrite a newer route/session.
+        if (_uiState.value.isBusy) return
+
         _uiState.update {
             it.copy(
                 route = GameRoute.HOME,
@@ -176,11 +183,13 @@ class GameViewModel(
         viewModelScope.launch {
             try {
                 val activeTraining = getActiveTrainingGameUseCase()
+                val todayDaily = getTodayDailyGameUseCase()
                 val stats = getGameStatsUseCase()
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         hasActiveTraining = activeTraining != null,
+                        dailySession = todayDaily,
                         stats = stats,
                         errorMessage = null,
                     )
@@ -191,7 +200,7 @@ class GameViewModel(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Не удалось загрузить статистику. Играть всё равно можно.",
+                        errorMessage = "Не удалось загрузить данные. Играть всё равно можно.",
                     )
                 }
             }
@@ -210,6 +219,7 @@ class GameViewModelFactory(
     private val startDailyGameUseCase: StartDailyGameUseCase,
     private val startTrainingGameUseCase: StartTrainingGameUseCase,
     private val getActiveTrainingGameUseCase: GetActiveTrainingGameUseCase,
+    private val getTodayDailyGameUseCase: GetTodayDailyGameUseCase,
     private val getGameHistoryUseCase: GetGameHistoryUseCase,
     private val getGameStatsUseCase: GetGameStatsUseCase,
     private val submitGuessUseCase: SubmitGuessUseCase,
@@ -224,6 +234,7 @@ class GameViewModelFactory(
             startDailyGameUseCase = startDailyGameUseCase,
             startTrainingGameUseCase = startTrainingGameUseCase,
             getActiveTrainingGameUseCase = getActiveTrainingGameUseCase,
+            getTodayDailyGameUseCase = getTodayDailyGameUseCase,
             getGameHistoryUseCase = getGameHistoryUseCase,
             getGameStatsUseCase = getGameStatsUseCase,
             submitGuessUseCase = submitGuessUseCase,

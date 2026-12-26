@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
             startDailyGameUseCase = koin.get(),
             startTrainingGameUseCase = koin.get(),
             getActiveTrainingGameUseCase = koin.get(),
+            getTodayDailyGameUseCase = koin.get(),
             getGameHistoryUseCase = koin.get(),
             getGameStatsUseCase = koin.get(),
             submitGuessUseCase = koin.get(),

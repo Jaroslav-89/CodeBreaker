@@ -84,10 +84,10 @@ fun HomeScreen(
 
         ModeCard(
             title = "КОД ДНЯ",
-            description = "Одна общая комбинация на сегодня. У тебя 10 попыток, чтобы взломать её.",
-            action = "НАЧАТЬ ИСПЫТАНИЕ",
+            description = state.dailyDescription,
+            action = state.dailyActionLabel,
             accent = NeonCyan,
-            enabled = !state.isBusy,
+            enabled = !state.isBusy && state.canOpenDaily,
             onClick = onStartDaily,
         )
         ModeCard(

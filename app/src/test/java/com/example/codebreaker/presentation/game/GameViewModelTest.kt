@@ -14,12 +14,14 @@ import com.example.codebreaker.domain.repository.GameRepository
 import com.example.codebreaker.domain.usecase.GetActiveTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.GetGameHistoryUseCase
 import com.example.codebreaker.domain.usecase.GetGameStatsUseCase
+import com.example.codebreaker.domain.usecase.GetTodayDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.SubmitGuessUseCase
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -29,7 +31,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -74,7 +77,7 @@ class GameViewModelTest {
         viewModel.removeLastDigit()
 
         assertEquals("123", viewModel.uiState.value.currentInput)
-        assertEquals(false, viewModel.uiState.value.canSubmit)
+        assertFalse(viewModel.uiState.value.canSubmit)
     }
 
     @Test
@@ -87,7 +90,7 @@ class GameViewModelTest {
 
         val secret = requireNotNull(viewModel.uiState.value.session).secretCode
         secret.forEach(viewModel::addDigit)
-        assertEquals(true, viewModel.uiState.value.canSubmit)
+        assertTrue(viewModel.uiState.value.canSubmit)
 
         viewModel.submitGuess()
         advanceUntilIdle()
@@ -100,11 +103,69 @@ class GameViewModelTest {
         assertEquals(1, repository.getGuesses(requireNotNull(state.session).id).size)
     }
 
+    @Test
+    fun dailyCardReflectsAvailableActiveAndCompletedStates() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals("НАЧАТЬ ИСПЫТАНИЕ", viewModel.uiState.value.dailyActionLabel)
+        assertTrue(viewModel.uiState.value.canOpenDaily)
+
+        viewModel.startDailyGame()
+        advanceUntilIdle()
+        viewModel.returnHome()
+        advanceUntilIdle()
+
+        assertEquals(GameStatus.IN_PROGRESS, viewModel.uiState.value.dailySession?.status)
+        assertEquals("ПРОДОЛЖИТЬ", viewModel.uiState.value.dailyActionLabel)
+        assertTrue(viewModel.uiState.value.canOpenDaily)
+
+        viewModel.startDailyGame()
+        advanceUntilIdle()
+        val secret = requireNotNull(viewModel.uiState.value.session).secretCode
+        secret.forEach(viewModel::addDigit)
+        viewModel.submitGuess()
+        advanceUntilIdle()
+        viewModel.returnHome()
+        advanceUntilIdle()
+
+        assertEquals(GameStatus.WON, viewModel.uiState.value.dailySession?.status)
+        assertEquals("ВЫПОЛНЕНО", viewModel.uiState.value.dailyActionLabel)
+        assertFalse(viewModel.uiState.value.canOpenDaily)
+    }
+
+    @Test
+    fun returnHomeDoesNotDiscardAnInFlightGuess() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.startTrainingGame()
+        advanceUntilIdle()
+
+        val secret = requireNotNull(viewModel.uiState.value.session).secretCode
+        secret.forEach(viewModel::addDigit)
+        repository.submitGuessGate = CompletableDeferred()
+
+        viewModel.submitGuess()
+        assertTrue(viewModel.uiState.value.isBusy)
+
+        viewModel.returnHome()
+
+        assertEquals(GameRoute.GAME, viewModel.uiState.value.route)
+        assertTrue(viewModel.uiState.value.isBusy)
+
+        repository.submitGuessGate?.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(GameRoute.RESULT, viewModel.uiState.value.route)
+        assertFalse(viewModel.uiState.value.isBusy)
+    }
+
     private fun createViewModel(): GameViewModel =
         GameViewModel(
             startDailyGameUseCase = StartDailyGameUseCase(repository, DailyCodeGenerator(), clock),
             startTrainingGameUseCase = StartTrainingGameUseCase(repository, TrainingCodeGenerator(), clock),
             getActiveTrainingGameUseCase = GetActiveTrainingGameUseCase(repository),
+            getTodayDailyGameUseCase = GetTodayDailyGameUseCase(repository, clock),
             getGameHistoryUseCase = GetGameHistoryUseCase(repository),
             getGameStatsUseCase = GetGameStatsUseCase(repository),
             submitGuessUseCase = SubmitGuessUseCase(repository, clock),
@@ -115,6 +176,7 @@ class GameViewModelTest {
         private val guesses = mutableMapOf<String, MutableList<Guess>>()
         private val calculator = SubmitGuessCalculator()
         private var nextGuessId = 1L
+        var submitGuessGate: CompletableDeferred<Unit>? = null
 
         override suspend fun getDailySession(date: LocalDate): GameSession? =
             sessions.values.firstOrNull { it.mode == GameMode.DAILY && it.challengeDate == date }
@@ -146,6 +208,7 @@ class GameViewModelTest {
             guessCode: String,
             submittedAtEpochMs: Long,
         ): GuessSubmission {
+            submitGuessGate?.await()
             val session = requireNotNull(sessions[sessionId])
             val calculated = calculator.calculate(session, guessCode, submittedAtEpochMs)
             val storedGuess = calculated.guess.copy(id = nextGuessId++)

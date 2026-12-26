@@ -16,6 +16,7 @@ data class GameUiState(
     val isLoading: Boolean = true,
     val isBusy: Boolean = false,
     val hasActiveTraining: Boolean = false,
+    val dailySession: GameSession? = null,
     val session: GameSession? = null,
     val guesses: List<Guess> = emptyList(),
     val currentInput: String = "",
@@ -31,6 +32,27 @@ data class GameUiState(
 ) {
     val remainingAttempts: Int
         get() = (GameSession.MAX_ATTEMPTS - (session?.attemptsCount ?: 0)).coerceAtLeast(0)
+
+    val dailyActionLabel: String
+        get() = when (dailySession?.status) {
+            null -> "НАЧАТЬ ИСПЫТАНИЕ"
+            GameStatus.IN_PROGRESS -> "ПРОДОЛЖИТЬ"
+            GameStatus.WON, GameStatus.LOST, GameStatus.EXPIRED -> "ВЫПОЛНЕНО"
+        }
+
+    val dailyDescription: String
+        get() = when (dailySession?.status) {
+            null -> "Одна общая комбинация на сегодня. У тебя 10 попыток, чтобы взломать её."
+            GameStatus.IN_PROGRESS ->
+                "Ты уже начал сегодняшнее испытание. Осталось попыток: " +
+                    (GameSession.MAX_ATTEMPTS - dailySession.attemptsCount).coerceAtLeast(0) + "."
+            GameStatus.WON -> "Код дня разгадан! Новое испытание станет доступно завтра."
+            GameStatus.LOST -> "Попытки закончились. Новое испытание станет доступно завтра."
+            GameStatus.EXPIRED -> "Время этого ежедневного задания истекло."
+        }
+
+    val canOpenDaily: Boolean
+        get() = dailySession?.status == null || dailySession.status == GameStatus.IN_PROGRESS
 
     val canSubmit: Boolean
         get() = route == GameRoute.GAME &&

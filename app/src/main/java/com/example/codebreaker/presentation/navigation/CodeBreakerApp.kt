@@ -19,7 +19,12 @@ fun CodeBreakerApp(
     onSubmitGuess: () -> Unit,
     onHome: () -> Unit,
 ) {
-    BackHandler(enabled = state.route != GameRoute.HOME, onBack = onHome)
+    // Keep consuming system Back while a persistence operation is pending.
+    // Leaving the game before its write completes could otherwise discard
+    // the in-flight state and let its result overwrite a subsequent screen.
+    BackHandler(enabled = state.route != GameRoute.HOME) {
+        if (!state.isBusy) onHome()
+    }
 
     when (state.route) {
         GameRoute.HOME -> HomeScreen(
