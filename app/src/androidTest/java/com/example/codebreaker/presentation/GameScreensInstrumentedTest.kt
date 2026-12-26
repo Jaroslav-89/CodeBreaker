@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.fetchSemanticsNode
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,6 +27,7 @@ import com.example.codebreaker.presentation.navigation.CodeBreakerApp
 import com.example.codebreaker.presentation.result.ResultScreen
 import com.example.codebreaker.ui.theme.CodeBreakerTheme
 import java.time.LocalDate
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -180,6 +182,65 @@ class GameScreensInstrumentedTest {
         composeRule.onNodeWithText("9").assertIsDisplayed()
         composeRule.onNodeWithText("⌫").assertIsDisplayed()
         composeRule.onNodeWithText("ПРОВЕРИТЬ КОД").assertIsDisplayed()
+    }
+
+    @Test
+    fun landscapeGameUsesTwoColumnsAndKeepsKeypadOnTheRight() {
+        val activeSession = GameSession(
+            id = "training:landscape-ui",
+            mode = GameMode.TRAINING,
+            challengeDate = null,
+            generatorVersion = 0,
+            secretCode = "9876",
+            status = GameStatus.IN_PROGRESS,
+            attemptsCount = 3,
+            startedAtEpochMs = 1L,
+        )
+        val previousGuess = Guess(
+            id = 1L,
+            sessionId = activeSession.id,
+            attemptNumber = 1,
+            guessCode = "1234",
+            bulls = 1,
+            cows = 2,
+            createdAtEpochMs = 2L,
+        )
+
+        composeRule.setContent {
+            CodeBreakerTheme {
+                Box(Modifier.size(width = 800.dp, height = 360.dp)) {
+                    GameScreen(
+                        state = GameUiState(
+                            route = GameRoute.GAME,
+                            isLoading = false,
+                            session = activeSession,
+                            guesses = listOf(previousGuess),
+                        ),
+                        onAddDigit = {},
+                        onDelete = {},
+                        onSubmit = {},
+                        onHome = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("← НА ГЛАВНУЮ").assertIsDisplayed()
+        composeRule.onNodeWithText("ТРЕНИРОВКА").assertIsDisplayed()
+        composeRule.onNodeWithText("ТРЕНИРОВОЧНАЯ СЕССИЯ").assertIsDisplayed()
+        composeRule.onNodeWithText("ПОПЫТОК ОСТАЛОСЬ: 7").assertIsDisplayed()
+        composeRule.onNodeWithText("ТВОЯ КОМБИНАЦИЯ").assertIsDisplayed()
+        composeRule.onNodeWithText("ИСТОРИЯ ПОПЫТОК").assertIsDisplayed()
+        composeRule.onNodeWithText("1234").assertIsDisplayed()
+        composeRule.onNodeWithText("0").assertIsDisplayed()
+        composeRule.onNodeWithText("⌫").assertIsDisplayed()
+        composeRule.onNodeWithText("ПРОВЕРИТЬ КОД").assertIsDisplayed()
+
+        val leftColumn = composeRule.onNodeWithText("ТРЕНИРОВОЧНАЯ СЕССИЯ")
+            .fetchSemanticsNode().boundsInRoot
+        val rightColumn = composeRule.onNodeWithText("ПРОВЕРИТЬ КОД")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue("The keypad/submit column must be on the right.", rightColumn.center.x > leftColumn.center.x)
     }
 
     @Test

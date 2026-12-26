@@ -44,8 +44,10 @@ class GameViewModelTest {
     private val mainDispatcher = UnconfinedTestDispatcher()
     private lateinit var repository: FakeGameRepository
     private val clock = MutableClock(
-        Instant.parse("2026-12-26T20:59:00Z"),
+        Instant.parse("2026-12-26T22:59:00Z"),
     )
+    private var deviceZone = ZoneId.of("Europe/Madrid")
+    private val deviceZoneProvider: () -> ZoneId = { deviceZone }
 
     @Before
     fun setUp() {
@@ -158,14 +160,14 @@ class GameViewModelTest {
     }
 
     @Test
-    fun activeDailyGameExpiresWhenMoscowMidnightPassesWhileGameIsOpen() = runTest {
+    fun activeDailyGameExpiresWhenDeviceLocalMidnightPassesWhileGameIsOpen() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
         viewModel.startDailyGame()
         advanceUntilIdle()
         val previousDate = requireNotNull(viewModel.uiState.value.session?.challengeDate)
 
-        clock.setInstant(Instant.parse("2026-12-26T21:01:00Z"))
+        clock.setInstant(Instant.parse("2026-12-26T23:01:00Z"))
         viewModel.refreshHomeForCurrentDay()
         advanceUntilIdle()
 
@@ -179,7 +181,7 @@ class GameViewModelTest {
     }
 
     @Test
-    fun staleDailyGuessAfterMoscowMidnightIsRejectedBeforePersistence() = runTest {
+    fun staleDailyGuessAfterDeviceLocalMidnightIsRejectedBeforePersistence() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
         viewModel.startDailyGame()
@@ -187,7 +189,7 @@ class GameViewModelTest {
         val staleSession = requireNotNull(viewModel.uiState.value.session)
         staleSession.secretCode.forEach(viewModel::addDigit)
 
-        clock.setInstant(Instant.parse("2026-12-26T21:01:00Z"))
+        clock.setInstant(Instant.parse("2026-12-26T23:01:00Z"))
         viewModel.submitGuess()
         advanceUntilIdle()
 
@@ -255,7 +257,7 @@ class GameViewModelTest {
     }
 
     @Test
-    fun dailyCardRefreshesWhenTheMoscowDateChangesWhileHomeIsVisible() = runTest {
+    fun dailyCardRefreshesWhenTheDeviceLocalDateChangesWhileHomeIsVisible() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
@@ -271,8 +273,8 @@ class GameViewModelTest {
         assertEquals(GameStatus.WON, viewModel.uiState.value.dailySession?.status)
         assertEquals("ВЫПОЛНЕНО", viewModel.uiState.value.dailyActionLabel)
 
-        // 20:59 UTC is 23:59 in Moscow; crossing 21:00 UTC starts a new day.
-        clock.setInstant(Instant.parse("2026-12-26T21:01:00Z"))
+        // 22:59 UTC is 23:59 in Madrid; crossing 23:00 UTC starts a new day.
+        clock.setInstant(Instant.parse("2026-12-26T23:01:00Z"))
         viewModel.refreshHomeForCurrentDay()
         advanceUntilIdle()
 
@@ -280,6 +282,35 @@ class GameViewModelTest {
         assertEquals("НАЧАТЬ ИСПЫТАНИЕ", viewModel.uiState.value.dailyActionLabel)
         assertTrue(viewModel.uiState.value.canOpenDaily)
 
+        viewModel.startDailyGame()
+        advanceUntilIdle()
+        assertEquals(
+            LocalDate.parse("2026-12-27"),
+            viewModel.uiState.value.session?.challengeDate,
+        )
+    }
+
+    @Test
+    fun changingDeviceTimeZoneRefreshesTheDailyChallengeDate() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        deviceZone = ZoneId.of("Europe/Madrid")
+        viewModel.startDailyGame()
+        advanceUntilIdle()
+        assertEquals(
+            LocalDate.parse("2026-12-26"),
+            viewModel.uiState.value.session?.challengeDate,
+        )
+        viewModel.returnHome()
+        advanceUntilIdle()
+
+        // At the same instant, Tokyo has already entered the next local date.
+        deviceZone = ZoneId.of("Asia/Tokyo")
+        viewModel.refreshHomeForCurrentDay()
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.uiState.value.dailySession)
         viewModel.startDailyGame()
         advanceUntilIdle()
         assertEquals(
@@ -352,11 +383,11 @@ class GameViewModelTest {
 
     private fun createViewModel(): GameViewModel =
         GameViewModel(
-            startDailyGameUseCase = StartDailyGameUseCase(repository, DailyCodeGenerator(), clock),
+            startDailyGameUseCase = StartDailyGameUseCase(repository, DailyCodeGenerator(), clock, deviceZoneProvider),
             startTrainingGameUseCase = StartTrainingGameUseCase(repository, TrainingCodeGenerator(), clock),
             getActiveTrainingGameUseCase = GetActiveTrainingGameUseCase(repository),
-            getTodayDailyGameUseCase = GetTodayDailyGameUseCase(repository, clock),
-            expirePreviousDailyGameUseCase = ExpirePreviousDailyGameUseCase(repository, clock),
+            getTodayDailyGameUseCase = GetTodayDailyGameUseCase(repository, clock, deviceZoneProvider),
+            expirePreviousDailyGameUseCase = ExpirePreviousDailyGameUseCase(repository, clock, deviceZoneProvider),
             getGameHistoryUseCase = GetGameHistoryUseCase(repository),
             getGameStatsUseCase = GetGameStatsUseCase(repository),
             submitGuessUseCase = SubmitGuessUseCase(repository, clock),
