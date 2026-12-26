@@ -285,7 +285,7 @@ Koin модули:
 
 UseCase-границы: `StartDailyGameUseCase`, `StartTrainingGameUseCase`, `GetActiveGameUseCase`, `ExpirePreviousDailyGameUseCase` и `GetGameStatsUseCase`. Koin-модули разделены на Domain, Database и Repository.
 
-Проверки этой реализации пока ожидают CI PR Stage 2; не считать её принятой до успешной сборки и repository-тестов.
+Room schema v1 экспортирована Room Gradle Plugin и зафиксирована в `app/schemas/com.example.codebreaker.data.local.database.AppDatabase/1.json`. Она включает уникальные индексы сессий, composite unique индекс попытки и FK с CASCADE. Room/repository Unit-тесты и debug-сборка прошли GitHub Actions run #36; PR #5 ожидает merge.
 
 
 ## 12. Командование ходом и время

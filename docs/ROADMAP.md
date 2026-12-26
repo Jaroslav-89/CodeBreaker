@@ -55,17 +55,17 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 
 ## Этап 2. Локальное хранение
 
-Ветка: `feature/local-persistence`, создана от актуального `dev` после merge PR #4. PR: [#5 — Room persistence и GameRepository](https://github.com/Jaroslav-89/CodeBreaker/pull/5), открыт; CI run #24 завершился failure из-за отсутствующего `operator` у timestamp-overload SubmitGuessUseCase; исправление добавлено, дополнительный Room rollback-тест добавлен, повторный CI ожидается.
-- [~] Добавлены Room entities, DAO и AppDatabase (ожидают CI).
-- [~] Добавлены Domain-контракт GameRepository и Room-реализация GameRepositoryImpl (ожидают CI).
-- [~] Guess и GameSession сохраняются одной Room-транзакцией через withTransaction (ожидает CI).
-- [~] Реализовано возобновление единственной активной TRAINING-сессии через уникальный active_training_key (ожидает CI).
-- [~] Гарантирована уникальность `daily:YYYY-MM-DD` индексом и create/get-or-existing транзакцией (ожидает CI).
-- [~] Реализован перевод предыдущих IN_PROGRESS DAILY-сессий в EXPIRED (ожидает CI).
-- [~] Реализован расчёт статистики только по WON/LOST; IN_PROGRESS и EXPIRED исключаются (ожидает CI).
-- [~] Добавлены Robolectric-тесты Room/repository на daily resume, `Europe/Moscow`, training resume, сохранение после reopen, rollback вставленной Guess при сбое UPDATE GameSession, EXPIRED, статистику и порядок попыток; run #33 выявил повторный Koin startup, изоляция тестового Application добавлена и ожидает CI.
+Ветка: `feature/local-persistence`, создана от актуального `dev` после merge PR #4. PR: [#5 — Room persistence и GameRepository](https://github.com/Jaroslav-89/CodeBreaker/pull/5), открыт. CI run #36 на актуальном head завершился success; Room schema v1 экспортирована и добавлена в репозиторий.
+- [x] Добавлены Room entities, DAO и AppDatabase; прошли CI run #36.
+- [x] Добавлены Domain-контракт GameRepository и Room-реализация GameRepositoryImpl; прошли CI run #36.
+- [x] Guess и GameSession сохраняются одной Room-транзакцией через withTransaction; проверено rollback-тестом и CI run #36.
+- [x] Реализовано возобновление единственной активной TRAINING-сессии через уникальный active_training_key; CI run #36 success.
+- [x] Гарантирована уникальность `daily:YYYY-MM-DD` индексом и create/get-or-existing транзакцией; CI run #36 success.
+- [x] Реализован перевод предыдущих IN_PROGRESS DAILY-сессий в EXPIRED; CI run #36 success.
+- [x] Реализован расчёт статистики только по WON/LOST; IN_PROGRESS и EXPIRED исключаются; CI run #36 success.
+- [x] Robolectric-тесты Room/repository на daily resume, `Europe/Moscow`, training resume, сохранение после reopen, rollback вставленной Guess при сбое UPDATE GameSession, EXPIRED, статистику и порядок попыток прошли CI run #36.
 
-Критерий завершения: перезапуск приложения не теряет отправленные попытки и состояние активной партии.
+Критерий завершения: Room сохраняет партии и попытки, восстанавливает активные сессии, атомарно применяет ход; тесты и debug-сборка прошли CI run #36. PR #5 ожидает merge.
 
 ## Этап 3. Основные игровые экраны
 

@@ -195,6 +195,8 @@ Code Breaker — бесплатная Android-игра в классическу
 
 Статистика вычисляется только по статусам `WON` и `LOST`; `IN_PROGRESS` и `EXPIRED` исключаются из всех процентов и агрегатов.
 
+Сгенерированная схема Room version 1 хранится в `app/schemas/com.example.codebreaker.data.local.database.AppDatabase/1.json`. Каждое изменение схемы должно увеличивать версию БД, сопровождаться миграцией и добавлением нового JSON schema snapshot.
+
 ### DataStore
 
 Хранить только:
