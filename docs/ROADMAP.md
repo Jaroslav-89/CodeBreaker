@@ -63,7 +63,7 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 - [~] Гарантирована уникальность `daily:YYYY-MM-DD` индексом и create/get-or-existing транзакцией (ожидает CI).
 - [~] Реализован перевод предыдущих IN_PROGRESS DAILY-сессий в EXPIRED (ожидает CI).
 - [~] Реализован расчёт статистики только по WON/LOST; IN_PROGRESS и EXPIRED исключаются (ожидает CI).
-- [~] Добавлены Robolectric-тесты Room/repository на daily resume, `Europe/Moscow`, training resume, сохранение после reopen, rollback вставленной Guess при сбое UPDATE GameSession, EXPIRED, статистику и порядок попыток; CI ожидается.
+- [~] Добавлены Robolectric-тесты Room/repository на daily resume, `Europe/Moscow`, training resume, сохранение после reopen, rollback вставленной Guess при сбое UPDATE GameSession, EXPIRED, статистику и порядок попыток; run #33 выявил повторный Koin startup, изоляция тестового Application добавлена и ожидает CI.
 
 Критерий завершения: перезапуск приложения не теряет отправленные попытки и состояние активной партии.
 

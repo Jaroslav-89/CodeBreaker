@@ -1,5 +1,6 @@
 package com.example.codebreaker.data.repository
 
+import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -33,7 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [37])
+@Config(sdk = [37], application = Application::class)
 class GameRepositoryImplTest {
     private lateinit var database: AppDatabase
     private lateinit var repository: GameRepositoryImpl

@@ -3,7 +3,7 @@
 > Основная точка передачи контекста между чатами. В начале новой сессии сверять этот файл с фактическим состоянием GitHub.
 
 **Последнее обновление:** 2026-12-26  
-**Состояние:** Этап 1 — Domain-движок — завершён и слит в `dev`. Этап 2 — локальное хранение — реализуется в `feature/local-persistence`; PR #5 открыт в `dev`, CI run #24 завершился failure из-за отсутствующего `operator` у timestamp-overload SubmitGuessUseCase; исправление добавлено в commit `d881fbdaa1cb487178538264e5d838ba8ecac17b`, а дополнительный тест отката Room-транзакции — в `dcd31d75750168e5698ee8427fb2ace3e50346d7`. Повторный CI ожидается.
+**Состояние:** Этап 1 завершён и слит. Этап 2 реализован в `feature/local-persistence`, но ещё не принят: PR #5 открыт. Run #31 выявил Robolectric reflection access на Java 17; добавлены официальные `--add-opens` параметры. Run #33 после перехода CI на JDK 21 прошёл точку Android SDK, но 10 repository-тестов завершились `KoinApplicationAlreadyStartedException`: тесты запускали production `CodeBreakerApplication` повторно. В тестовый `@Config` добавлен стандартный `android.app.Application`, чтобы Room-тесты не стартовали ненужный глобальный Koin; изменение ждёт повторного CI.
 
 ## 1. Продукт и MVP
 
@@ -43,7 +43,7 @@ Code Breaker — Android-игра «Быки и коровы» с киберпа
 - [x] Созданы README, TECHNICAL_SPEC, ARCHITECTURE, ROADMAP, PROJECT_STATE и DEVELOPMENT_WORKFLOW.
 - [x] Создана интеграционная ветка `dev`.
 - [x] GitHub Actions `.github/workflows/android-ci.yml`: push в `dev`/`master`, PR в эти ветки и ручной запуск.
-- [x] CI использует JDK 17, Android SDK Platform 37.0 и Build Tools 36.0.0.
+- [x] CI использует Temurin JDK 21, Android SDK Platform 37.0 и Build Tools 36.0.0.
 - [x] CI запускает `:app:testDebugUnitTest` и `:app:assembleDebug`, затем публикует debug APK artifact на 7 дней.
 - [x] PR #2 run #5: Unit-тесты, сборка и APK artifact успешно завершены — https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51863233161
 - [x] Push на `dev`, run #11, завершился success — https://github.com/Jaroslav-89/CodeBreaker/actions/runs/51864013893
@@ -71,9 +71,9 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 
 **Ветка:** `feature/local-persistence`.  
 **Основа:** актуальный `dev`, commit `3f80608f0421bdad8f1da29c37279cc5565a2c19`.  
-**Последний известный commit ветки до фикса Robolectric JVM:** `734856d3de6c1bbf1d7f046ffa40c22b18aef6d4`; PR #5 открыт.  
+**Последний проверенный commit до test Application isolation:** `f1a6c368e498833d0756f4441a2896888adaafc5`; PR #5 открыт.  
 **PR:** [#5](https://github.com/Jaroslav-89/CodeBreaker/pull/5), открыт в `dev`.  
-**CI:** run #24 на head `15cdeaa...` завершился failure из-за отсутствующего `operator` у timestamp-overload SubmitGuessUseCase. Исправление и транзакционный rollback-тест обновлён commit `479c18a...`; актуальная проверка ожидается.
+**CI:** run #33 на head `f1a6c368...` завершился failure: 10/35 тестов — `KoinApplicationAlreadyStartedException` при повторном старте production Application в Robolectric. Тестовая конфигурация изолирована через `application = android.app.Application::class`; проверка нового head ожидается.
 
 Добавлено в ветку:
 - Room 2.8.5 + Room Gradle Plugin для воспроизводимого экспорта схем, KSP 2.3.16, Koin Android 4.1.1; Robolectric 4.17 для тестов Room на JVM.
@@ -100,7 +100,7 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 - Single-module `:app`.
 - Namespace/applicationId пока шаблонный: `com.example.codebreaker`.
 - minSdk 26, compileSdk 37, targetSdk 37.
-- AGP 9.4.1, Kotlin 2.2.10, Gradle 9.6.0, JDK 17.
+- AGP 9.4.1, Kotlin 2.2.10, Gradle 9.6.0; CI исполняет Gradle на Temurin JDK 21.
 - Для Stage 2 выбраны совместимые библиотеки: Room 2.8.5, Room Gradle Plugin 2.8.5, KSP 2.3.16, Koin 4.1.1, Robolectric 4.17.
 - Версии Room, KSP, Koin и Robolectric подтверждены официальными release страницами; фактическая совместимость проекта ещё должна подтвердиться CI.
 - [ ] Окончательный applicationId не выбран; требуется до первой публикации.
@@ -118,7 +118,7 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 
 ## 8. Следующие действия
 
-1. Дождаться CI run #21 для PR #5 и исправить все compile/runtime/test ошибки.
+1. Дождаться CI PR #5 после изоляции тестов от production Koin Application; исправить оставшиеся runtime/test ошибки.
 2. Проверить и сохранить Room schema JSON из artifact `codebreaker-debug-apk`.
 3. После успешного CI и проверки schema слить PR #5 в `dev` и проверить post-merge CI.
 4. Создать `feature/gameplay-ui` от нового `dev` и приступить к Этапу 3.
