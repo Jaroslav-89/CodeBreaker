@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,98 +63,202 @@ fun GameScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
+        val landscapeLayout = maxWidth > maxHeight
         val compactLayout = maxHeight < 520.dp
         val ultraCompactLayout = maxHeight < 400.dp
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (ultraCompactLayout) Modifier.verticalScroll(rememberScrollState())
-                    else Modifier
-                )
-                .padding(
-                    horizontal = if (compactLayout) 12.dp else 20.dp,
-                    vertical = if (compactLayout) 2.dp else 12.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(if (compactLayout) 4.dp else 8.dp),
-        ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            TextButton(onClick = onHome, enabled = !state.isBusy) {
-                Text("← НА ГЛАВНУЮ", color = NeonCyan, letterSpacing = 1.sp)
+
+        if (landscapeLayout) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                // Left column: navigation, session context, current code and history.
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    GameHeader(
+                        isDaily = isDaily,
+                        isBusy = state.isBusy,
+                        onHome = onHome,
+                    )
+                    Text(
+                        text = if (isDaily) "ВЗЛОМ КОДА" else "ТРЕНИРОВОЧНАЯ СЕССИЯ",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = CyberText,
+                    )
+                    Text(
+                        text = "ПОПЫТОК ОСТАЛОСЬ: " + state.remainingAttempts,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    CurrentCodePanel(
+                        input = state.currentInput,
+                        accent = if (isDaily) NeonCyan else NeonGreen,
+                        compactLayout = true,
+                    )
+                    if (state.errorMessage != null) {
+                        Text(
+                            text = state.errorMessage,
+                            color = NeonPink,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 2,
+                        )
+                    }
+                    GuessHistory(
+                        guesses = state.guesses,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        autoScrollToLatest = true,
+                    )
+                }
+
+                // Right column: numeric keypad and primary submit action.
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(vertical = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    NumberPad(
+                        input = state.currentInput,
+                        enabled = !state.isBusy,
+                        onDigit = onAddDigit,
+                        onDelete = onDelete,
+                        compactLayout = compactLayout,
+                        landscapeLayout = true,
+                    )
+                    SubmitCodeButton(
+                        enabled = state.canSubmit,
+                        compactLayout = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        onSubmit = onSubmit,
+                    )
+                }
             }
-            Text(
-                text = if (isDaily) "КОД ДНЯ" else "ТРЕНИРОВКА",
-                color = if (isDaily) NeonCyan else NeonGreen,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
-            )
-        }
-
-        Text(
-            text = if (isDaily) "ВЗЛОМ КОДА" else "ТРЕНИРОВОЧНАЯ СЕССИЯ",
-            style = if (compactLayout) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
-            color = CyberText,
-        )
-        Text(
-            text = "ПОПЫТОК ОСТАЛОСЬ: " + state.remainingAttempts,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelLarge,
-        )
-
-        CurrentCodePanel(
-            input = state.currentInput,
-            accent = if (isDaily) NeonCyan else NeonGreen,
-            compactLayout = compactLayout,
-        )
-
-        NumberPad(
-            input = state.currentInput,
-            enabled = !state.isBusy,
-            onDigit = onAddDigit,
-            onDelete = onDelete,
-            compactLayout = compactLayout,
-        )
-
-        Button(
-            onClick = onSubmit,
-            enabled = state.canSubmit,
-            modifier = Modifier.fillMaxWidth().height(if (compactLayout) 38.dp else 50.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = NeonGreen,
-                contentColor = Color(0xFF061910),
-                disabledContainerColor = CyberOutline,
-                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-        ) {
-            Text("ПРОВЕРИТЬ КОД", fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-        }
-
-        if (state.errorMessage != null) {
-            Text(
-                text = state.errorMessage,
-                color = NeonPink,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-
-        // Only the history scrolls. The code slots, keypad and submit action
-        // stay in place while the player inspects older guesses.
-        if (ultraCompactLayout) {
-            // At this height the input area takes priority; the full screen
-            // scroll keeps every key and the submit action reachable.
-            GuessHistoryContent(guesses = state.guesses)
         } else {
-            GuessHistory(
-                guesses = state.guesses,
-                modifier = Modifier.weight(1f),
-                autoScrollToLatest = true,
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (ultraCompactLayout) Modifier.verticalScroll(rememberScrollState())
+                        else Modifier
+                    )
+                    .padding(
+                        horizontal = if (compactLayout) 12.dp else 20.dp,
+                        vertical = if (compactLayout) 2.dp else 12.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(if (compactLayout) 4.dp else 8.dp),
+            ) {
+                GameHeader(
+                    isDaily = isDaily,
+                    isBusy = state.isBusy,
+                    onHome = onHome,
+                )
+
+                Text(
+                    text = if (isDaily) "ВЗЛОМ КОДА" else "ТРЕНИРОВОЧНАЯ СЕССИЯ",
+                    style = if (compactLayout) MaterialTheme.typography.titleLarge
+                    else MaterialTheme.typography.headlineMedium,
+                    color = CyberText,
+                )
+                Text(
+                    text = "ПОПЫТОК ОСТАЛОСЬ: " + state.remainingAttempts,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+
+                CurrentCodePanel(
+                    input = state.currentInput,
+                    accent = if (isDaily) NeonCyan else NeonGreen,
+                    compactLayout = compactLayout,
+                )
+
+                NumberPad(
+                    input = state.currentInput,
+                    enabled = !state.isBusy,
+                    onDigit = onAddDigit,
+                    onDelete = onDelete,
+                    compactLayout = compactLayout,
+                )
+
+                SubmitCodeButton(
+                    enabled = state.canSubmit,
+                    compactLayout = compactLayout,
+                    modifier = Modifier.fillMaxWidth(),
+                    onSubmit = onSubmit,
+                )
+
+                if (state.errorMessage != null) {
+                    Text(
+                        text = state.errorMessage,
+                        color = NeonPink,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+
+                // On ultra-short portrait screens the whole column scrolls.
+                if (ultraCompactLayout) {
+                    GuessHistoryContent(guesses = state.guesses)
+                } else {
+                    GuessHistory(
+                        guesses = state.guesses,
+                        modifier = Modifier.weight(1f),
+                        autoScrollToLatest = true,
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun GameHeader(
+    isDaily: Boolean,
+    isBusy: Boolean,
+    onHome: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        TextButton(onClick = onHome, enabled = !isBusy) {
+            Text("← НА ГЛАВНУЮ", color = NeonCyan, letterSpacing = 1.sp)
         }
+        Text(
+            text = if (isDaily) "КОД ДНЯ" else "ТРЕНИРОВКА",
+            color = if (isDaily) NeonCyan else NeonGreen,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp,
+        )
+    }
+}
+
+@Composable
+private fun SubmitCodeButton(
+    enabled: Boolean,
+    compactLayout: Boolean,
+    modifier: Modifier = Modifier,
+    onSubmit: () -> Unit,
+) {
+    Button(
+        onClick = onSubmit,
+        enabled = enabled,
+        modifier = modifier.height(if (compactLayout) 44.dp else 50.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = NeonGreen,
+            contentColor = Color(0xFF061910),
+            disabledContainerColor = CyberOutline,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+    ) {
+        Text("ПРОВЕРИТЬ КОД", fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
     }
 }
 
@@ -208,19 +313,30 @@ private fun NumberPad(
     onDigit: (Char) -> Unit,
     onDelete: () -> Unit,
     compactLayout: Boolean,
+    landscapeLayout: Boolean = false,
 ) {
-    val rows = if (compactLayout) {
-        listOf(
-            listOf("1", "2", "3", "4", "5"),
-            listOf("6", "7", "8", "9", "0", "⌫"),
-        )
-    } else {
-        listOf(
+    val rows = when {
+        landscapeLayout -> listOf(
             listOf("1", "2", "3"),
             listOf("4", "5", "6"),
             listOf("7", "8", "9"),
             listOf("", "0", "⌫"),
         )
+        compactLayout -> listOf(
+            listOf("1", "2", "3", "4", "5"),
+            listOf("6", "7", "8", "9", "0", "⌫"),
+        )
+        else -> listOf(
+            listOf("1", "2", "3"),
+            listOf("4", "5", "6"),
+            listOf("7", "8", "9"),
+            listOf("", "0", "⌫"),
+        )
+    }
+    val keyHeight = when {
+        landscapeLayout -> 42.dp
+        compactLayout -> 34.dp
+        else -> 46.dp
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(if (compactLayout) 4.dp else 6.dp)) {
@@ -231,7 +347,7 @@ private fun NumberPad(
             ) {
                 row.forEach { key ->
                     if (key.isEmpty()) {
-                        Spacer(Modifier.weight(1f).height(46.dp))
+                        Spacer(Modifier.weight(1f).height(keyHeight))
                     } else {
                         val isDelete = key == "⌫"
                         val canUse = enabled && if (isDelete) {
@@ -244,7 +360,7 @@ private fun NumberPad(
                                 if (isDelete) onDelete() else onDigit(key.first())
                             },
                             enabled = canUse,
-                            modifier = Modifier.weight(1f).height(if (compactLayout) 34.dp else 46.dp),
+                            modifier = Modifier.weight(1f).height(keyHeight),
                             shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(1.dp, CyberOutline),
                         ) {

@@ -1,15 +1,23 @@
 package com.example.codebreaker
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.example.codebreaker.presentation.game.GameRoute
 import com.example.codebreaker.presentation.game.GameViewModel
 import com.example.codebreaker.presentation.game.GameViewModelFactory
 import com.example.codebreaker.presentation.navigation.CodeBreakerApp
@@ -18,10 +26,21 @@ import java.time.Duration
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
 
 class MainActivity : ComponentActivity() {
+
+    private val localTimeChangeEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    private val localTimeChangeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            localTimeChangeEvents.tryEmit(Unit)
+        }
+    }
 
     private val gameViewModel: GameViewModel by viewModels {
         val koin = GlobalContext.get()
@@ -44,6 +63,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             CodeBreakerTheme {
                 val state by gameViewModel.uiState.collectAsState()
+                val targetOrientation = if (state.route == GameRoute.GAME) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
+
+                SideEffect {
+                    if (requestedOrientation != targetOrientation) {
+                        requestedOrientation = targetOrientation
+                    }
+                }
+
                 CodeBreakerApp(
                     state = state,
                     onStartDaily = gameViewModel::startDailyGame,
@@ -58,22 +89,47 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Re-read the Moscow daily session when returning to the foreground,
-        // and also at midnight if the app remains open on the home screen.
+        // Re-read the local daily session on resume and at the device's next
+        // local midnight. A time/date/time-zone broadcast restarts this timer.
         lifecycleScope.launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                gameViewModel.refreshHomeForCurrentDay()
-                val moscowZone = ZoneId.of("Europe/Moscow")
-                while (true) {
-                    val now = ZonedDateTime.now(moscowZone)
-                    val nextMidnight = now.toLocalDate().plusDays(1).atStartOfDay(moscowZone)
-                    val millisUntilMidnight = Duration.between(now, nextMidnight)
-                        .toMillis()
-                        .coerceAtLeast(1L)
-                    delay(millisUntilMidnight)
-                    gameViewModel.refreshHomeForCurrentDay()
-                }
+                localTimeChangeEvents
+                    .onStart { emit(Unit) }
+                    .collectLatest {
+                        while (true) {
+                            gameViewModel.refreshHomeForCurrentDay()
+                            val deviceZone = ZoneId.systemDefault()
+                            val now = ZonedDateTime.now(deviceZone)
+                            val nextMidnight = now.toLocalDate()
+                                .plusDays(1)
+                                .atStartOfDay(deviceZone)
+                            val millisUntilMidnight = Duration.between(now, nextMidnight)
+                                .toMillis()
+                                .coerceAtLeast(1L)
+                            delay(millisUntilMidnight)
+                        }
+                    }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        ContextCompat.registerReceiver(
+            this,
+            localTimeChangeReceiver,
+            filter,
+            ContextCompat.RECEIVER_EXPORTED,
+        )
+    }
+
+    override fun onStop() {
+        unregisterReceiver(localTimeChangeReceiver)
+        super.onStop()
     }
 }
