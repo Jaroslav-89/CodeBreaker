@@ -13,6 +13,7 @@ import com.example.codebreaker.domain.model.GameStatus
 import com.example.codebreaker.domain.usecase.ExpirePreviousDailyGameUseCase
 import com.example.codebreaker.domain.usecase.GetActiveTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.GetGameStatsUseCase
+import com.example.codebreaker.domain.usecase.GetTodayDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.SubmitGuessUseCase
@@ -79,6 +80,7 @@ class GameRepositoryImplTest {
         assertEquals(LocalDate.parse("2026-12-26"), session.challengeDate)
         assertEquals(instant.toEpochMilli(), session.startedAtEpochMs)
         assertEquals("8905", session.secretCode)
+        assertEquals(session.id, GetTodayDailyGameUseCase(repository, clock)()?.id)
     }
 
     @Test

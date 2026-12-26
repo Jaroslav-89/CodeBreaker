@@ -16,10 +16,9 @@ class GetTodayDailyGameUseCase(
     private val clock: Clock = Clock.systemUTC(),
 ) {
     suspend operator fun invoke(): GameSession? {
-        val today = LocalDate.ofInstant(
-            clock.instant(),
-            StartDailyGameUseCase.DAILY_TIME_ZONE,
-        )
+        val today = clock.instant()
+            .atZone(StartDailyGameUseCase.DAILY_TIME_ZONE)
+            .toLocalDate()
         return gameRepository.getDailySession(today)
     }
 }
