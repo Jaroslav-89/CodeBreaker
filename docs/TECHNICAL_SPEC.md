@@ -21,6 +21,11 @@ Code Breaker — бесплатная Android-игра в классическу
 
 Текущая конфигурация Android Studio-шаблона: `namespace/applicationId = com.example.codebreaker`, `minSdk = 26`, `compileSdk = 37`, `targetSdk = 37`. Перед первой публикацией требуется выбрать окончательный уникальный `applicationId`, проверить актуальные требования RuStore и совместимость SDK. После публикации менять applicationId нельзя без выпуска отдельного приложения.
 
+### Launcher icon
+- Основная иконка — неоновая цифровая комбинация из четырёх плиток, замок и индикаторы обратной связи на тёмно-синем фоне.
+- Используются adaptive и round launcher icon resources; для Android themed icons задан отдельный монохромный vector drawable.
+- Launcher resources подключаются через `android:icon` и `android:roundIcon` в manifest.
+
 ## 3. Игровые правила
 
 Секретный код — строка из четырёх символов от `0` до `9`.
