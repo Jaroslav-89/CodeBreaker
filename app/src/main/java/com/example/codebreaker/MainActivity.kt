@@ -4,44 +4,46 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.example.codebreaker.presentation.game.GameViewModel
+import com.example.codebreaker.presentation.game.GameViewModelFactory
+import com.example.codebreaker.presentation.navigation.CodeBreakerApp
 import com.example.codebreaker.ui.theme.CodeBreakerTheme
+import org.koin.core.context.GlobalContext
 
 class MainActivity : ComponentActivity() {
+
+    private val gameViewModel: GameViewModel by viewModels {
+        val koin = GlobalContext.get()
+        GameViewModelFactory(
+            startDailyGameUseCase = koin.get(),
+            startTrainingGameUseCase = koin.get(),
+            getActiveTrainingGameUseCase = koin.get(),
+            getGameHistoryUseCase = koin.get(),
+            getGameStatsUseCase = koin.get(),
+            submitGuessUseCase = koin.get(),
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
             CodeBreakerTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                val state by gameViewModel.uiState.collectAsState()
+                CodeBreakerApp(
+                    state = state,
+                    onStartDaily = gameViewModel::startDailyGame,
+                    onStartTraining = gameViewModel::startTrainingGame,
+                    onAddDigit = gameViewModel::addDigit,
+                    onDeleteDigit = gameViewModel::removeLastDigit,
+                    onSubmitGuess = gameViewModel::submitGuess,
+                    onHome = gameViewModel::returnHome,
+                )
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    CodeBreakerTheme {
-        Greeting("Android")
     }
 }

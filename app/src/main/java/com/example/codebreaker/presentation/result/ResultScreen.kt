@@ -1,0 +1,116 @@
+package com.example.codebreaker.presentation.result
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.codebreaker.domain.model.GameMode
+import com.example.codebreaker.domain.model.GameSession
+import com.example.codebreaker.domain.model.GameStatus
+import com.example.codebreaker.ui.theme.CyberBackground
+import com.example.codebreaker.ui.theme.CyberOutline
+import com.example.codebreaker.ui.theme.CyberSurface
+import com.example.codebreaker.ui.theme.CyberText
+import com.example.codebreaker.ui.theme.NeonCyan
+import com.example.codebreaker.ui.theme.NeonGreen
+import com.example.codebreaker.ui.theme.NeonPink
+
+@Composable
+fun ResultScreen(
+    session: GameSession,
+    onNewTraining: () -> Unit,
+    onHome: () -> Unit,
+) {
+    val won = session.status == GameStatus.WON
+    val accent = if (won) NeonGreen else NeonPink
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CyberBackground)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = if (won) "ДОСТУП РАЗРЕШЁН" else "ПОПЫТКИ ИСЧЕРПАНЫ",
+            color = accent,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = if (won) "КОД ВЗЛОМАН" else "КОД НЕ РАЗГАДАН",
+            color = CyberText,
+            style = MaterialTheme.typography.titleLarge,
+        )
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 24.dp),
+            colors = CardDefaults.cardColors(containerColor = CyberSurface),
+            border = BorderStroke(1.dp, accent),
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("СЕКРЕТНЫЙ КОД", color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 2.sp)
+                Text(
+                    text = session.secretCode,
+                    color = accent,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 8.sp,
+                )
+                Text(
+                    text = "Попыток использовано: " + session.attemptsCount,
+                    color = CyberText,
+                )
+            }
+        }
+
+        if (session.mode == GameMode.TRAINING) {
+            Button(
+                onClick = onNewTraining,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = NeonGreen,
+                    contentColor = Color(0xFF061910),
+                ),
+            ) {
+                Text("НОВАЯ ТРЕНИРОВКА", fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            }
+        }
+
+        OutlinedButton(
+            onClick = onHome,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp),
+            border = BorderStroke(1.dp, CyberOutline),
+        ) {
+            Text("НА ГЛАВНУЮ", color = NeonCyan, fontWeight = FontWeight.Bold)
+        }
+    }
+}

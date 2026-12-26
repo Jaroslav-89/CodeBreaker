@@ -1,0 +1,182 @@
+package com.example.codebreaker.presentation.game
+
+import androidx.lifecycle.ViewModel
+import com.example.codebreaker.domain.engine.DailyCodeGenerator
+import com.example.codebreaker.domain.engine.SubmitGuessCalculator
+import com.example.codebreaker.domain.engine.TrainingCodeGenerator
+import com.example.codebreaker.domain.model.GameMode
+import com.example.codebreaker.domain.model.GameSession
+import com.example.codebreaker.domain.model.GameStats
+import com.example.codebreaker.domain.model.GameStatus
+import com.example.codebreaker.domain.model.Guess
+import com.example.codebreaker.domain.model.GuessSubmission
+import com.example.codebreaker.domain.repository.GameRepository
+import com.example.codebreaker.domain.usecase.GetActiveTrainingGameUseCase
+import com.example.codebreaker.domain.usecase.GetGameHistoryUseCase
+import com.example.codebreaker.domain.usecase.GetGameStatsUseCase
+import com.example.codebreaker.domain.usecase.StartDailyGameUseCase
+import com.example.codebreaker.domain.usecase.StartTrainingGameUseCase
+import com.example.codebreaker.domain.usecase.SubmitGuessUseCase
+import java.time.Clock
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class GameViewModelTest {
+
+    private val mainDispatcher = UnconfinedTestDispatcher()
+    private lateinit var repository: FakeGameRepository
+    private val clock = Clock.fixed(
+        java.time.Instant.parse("2026-12-26T08:00:00Z"),
+        ZoneOffset.UTC,
+    )
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(mainDispatcher)
+        repository = FakeGameRepository()
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun duplicateDigitsAreIgnoredAndDeleteRemovesLastDigit() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.startTrainingGame()
+        advanceUntilIdle()
+
+        viewModel.addDigit('1')
+        viewModel.addDigit('1')
+        viewModel.addDigit('2')
+        viewModel.addDigit('3')
+        viewModel.addDigit('4')
+        viewModel.addDigit('5')
+
+        assertEquals("1234", viewModel.uiState.value.currentInput)
+
+        viewModel.removeLastDigit()
+
+        assertEquals("123", viewModel.uiState.value.currentInput)
+        assertEquals(false, viewModel.uiState.value.canSubmit)
+    }
+
+    @Test
+    fun correctGuessIsPersistedAndOpensResultScreen() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.startTrainingGame()
+        advanceUntilIdle()
+
+        val secret = requireNotNull(viewModel.uiState.value.session).secretCode
+        secret.forEach(viewModel::addDigit)
+        assertEquals(true, viewModel.uiState.value.canSubmit)
+
+        viewModel.submitGuess()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(GameRoute.RESULT, state.route)
+        assertEquals(GameStatus.WON, state.session?.status)
+        assertEquals(secret, state.guesses.single().guessCode)
+        assertEquals(1, state.session?.attemptsCount)
+        assertEquals(1, repository.getGuesses(requireNotNull(state.session).id).size)
+    }
+
+    private fun createViewModel(): GameViewModel =
+        GameViewModel(
+            startDailyGameUseCase = StartDailyGameUseCase(repository, DailyCodeGenerator(), clock),
+            startTrainingGameUseCase = StartTrainingGameUseCase(repository, TrainingCodeGenerator(), clock),
+            getActiveTrainingGameUseCase = GetActiveTrainingGameUseCase(repository),
+            getGameHistoryUseCase = GetGameHistoryUseCase(repository),
+            getGameStatsUseCase = GetGameStatsUseCase(repository),
+            submitGuessUseCase = SubmitGuessUseCase(repository, clock),
+        )
+
+    private class FakeGameRepository : GameRepository {
+        private val sessions = linkedMapOf<String, GameSession>()
+        private val guesses = mutableMapOf<String, MutableList<Guess>>()
+        private val calculator = SubmitGuessCalculator()
+        private var nextGuessId = 1L
+
+        override suspend fun getDailySession(date: LocalDate): GameSession? =
+            sessions.values.firstOrNull { it.mode == GameMode.DAILY && it.challengeDate == date }
+
+        override suspend fun createDailySession(session: GameSession): GameSession {
+            getDailySession(requireNotNull(session.challengeDate))?.let { return it }
+            sessions[session.id] = session
+            return session
+        }
+
+        override suspend fun getActiveTrainingSession(): GameSession? =
+            sessions.values.firstOrNull {
+                it.mode == GameMode.TRAINING && it.status == GameStatus.IN_PROGRESS
+            }
+
+        override suspend fun createTrainingSession(session: GameSession): GameSession {
+            getActiveTrainingSession()?.let { return it }
+            sessions[session.id] = session
+            return session
+        }
+
+        override suspend fun getSession(sessionId: String): GameSession? = sessions[sessionId]
+
+        override suspend fun getGuesses(sessionId: String): List<Guess> =
+            guesses[sessionId].orEmpty().toList()
+
+        override suspend fun submitGuess(
+            sessionId: String,
+            guessCode: String,
+            submittedAtEpochMs: Long,
+        ): GuessSubmission {
+            val session = requireNotNull(sessions[sessionId])
+            val calculated = calculator.calculate(session, guessCode, submittedAtEpochMs)
+            val storedGuess = calculated.guess.copy(id = nextGuessId++)
+            guesses.getOrPut(sessionId) { mutableListOf() }.add(storedGuess)
+            sessions[sessionId] = calculated.updatedSession
+            return calculated.copy(guess = storedGuess)
+        }
+
+        override suspend fun expirePreviousDailySessions(
+            currentDate: LocalDate,
+            expiredAtEpochMs: Long,
+        ): Int {
+            val oldSessions = sessions.values.filter {
+                it.mode == GameMode.DAILY &&
+                    it.status == GameStatus.IN_PROGRESS &&
+                    it.challengeDate != null &&
+                    it.challengeDate < currentDate
+            }
+            oldSessions.forEach { session ->
+                sessions[session.id] = session.copy(
+                    status = GameStatus.EXPIRED,
+                    finishedAtEpochMs = expiredAtEpochMs,
+                )
+            }
+            return oldSessions.size
+        }
+
+        override suspend fun getCompletedSessions(mode: GameMode?): List<GameSession> =
+            sessions.values.filter {
+                (it.status == GameStatus.WON || it.status == GameStatus.LOST) &&
+                    (mode == null || it.mode == mode)
+            }
+    }
+}
