@@ -310,8 +310,8 @@ Room schema v1 экспортирована Room Gradle Plugin и зафикси
 - ViewModel зависит только от UseCase: `StartDailyGameUseCase`, `StartTrainingGameUseCase`, `GetActiveTrainingGameUseCase`, `GetGameHistoryUseCase`, `GetGameStatsUseCase`, `SubmitGuessUseCase`. Прямого обращения presentation к DAO или Repository нет.
 - `GetGameHistoryUseCase` изолирует загрузку истории от инфраструктурного Repository API.
 - `GetTodayDailyGameUseCase` читает сохранённую DAILY-сессию текущей даты по часовому поясу `Europe/Moscow`, не создавая новую запись. Он обеспечивает корректные состояния карточки: доступно, продолжить, выполнено.
-- `HomeScreen` показывает ежедневный режим, тренировку с возможностью продолжить активную сессию и краткую статистику; отдельный переход открывает подробные показатели.
-- `GameScreen` отображает четыре цифры, экранную цифровую клавиатуру, удаление последней цифры и историю с результатом каждой попытки.
+- `HomeScreen` показывает ежедневный режим, тренировку с возможностью продолжить активную сессию и краткую статистику; отдельный переход открывает подробные показатели. MainActivity через repeatOnLifecycle обновляет DAILY state при возврате в RESUMED и на московской полуночи, пока приложение активно.
+- `GameScreen` отображает четыре цифры, экранную цифровую клавиатуру, удаление последней цифры и историю с результатом каждой попытки. История имеет отдельный bounded verticalScroll внутри оставшегося места; input panel, keypad и submit button остаются вне этой области.
 - `ResultScreen` показывает секрет только после WON/LOST; незавершённая сессия не раскрывает секрет через результат. Содержимое вертикально прокручивается для landscape/коротких экранов и увеличенного системного шрифта.
 - `StatisticsScreen` показывает общие, DAILY и TRAINING агрегаты: completed games, wins, losses, win rate, average attempts to win и best attempts to win. ViewModel загружает их через `GetGameStatsUseCase`, передавая `GameMode`, без новых DAO-зависимостей в presentation.
 - `CodeBreakerApp` связывает HOME/GAME/RESULT/STATISTICS; системный Back поглощается в активной игровой сессии и не меняет маршрут, пока ViewModel сохраняет ход. `MainActivity` использует Activity-scoped ViewModel.
@@ -326,3 +326,6 @@ Code Review PR #6 выявил три P2 и исправления добавл�
 
 
 Экран подробной статистики и ViewModel-проверка агрегации по DAILY/TRAINING добавлены после успешного run #43. CI run #44 выявил отсутствие приватных composable HomeScreen (ModeCard и StatsPanel) после добавления кнопки перехода; эти функции восстановлены в commit d24f2e1. Новый CI должен проверить текущий head; ручной UI acceptance ещё не выполнялся.
+
+
+Дополнительная полировка после review commit `5a97eab`: Activity повторно синхронизирует состояние ежедневного задания с Room при возврате в foreground и на границе суток `Europe/Moscow`; история попыток скроллится независимо от ввода; процент побед обозначается как «ДОЛЯ ПОБЕД». ViewModel test покрывает смену московской даты. Эти изменения внесены в commit `7f3b79a` и требуют нового CI.
