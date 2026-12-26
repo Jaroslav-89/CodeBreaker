@@ -87,6 +87,7 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 - [x] Диагностическая история результата, автопрокрутка к последней попытке, компактная клавиатура, Sharesheet без секрета и истечение старых DAILY-сессий при Home refresh добавлены в `7942b1a`; CI run #51 — success.
 - [x] Code Review fixes в `91be2f0`: DAILY истекает и во время открытой игры, старая попытка блокируется до сохранения; ультракороткий GAME viewport скроллится целиком; ResultScreen показывает ошибку старта новой тренировки. CI run #56 — success.
 - [x] Emulator CI: KVM setup, Android Emulator API 35, connected Compose tests добавлены в workflow; `99af016` прошёл run #56, включая upload artifact.
+- [x] Исправлена совместимость DAILY date conversion с minSdk 26: `ExpirePreviousDailyGameUseCase`, `StartDailyGameUseCase` и `GetTodayDailyGameUseCase` используют `Instant.atZone(...).toLocalDate()` вместо `LocalDate.ofInstant()`. Robolectric API 26 tests покрывают старт DAILY, состояние карточки и истечение старой сессии; CI run #69 на `a57cd85` — success.
 
 Критерий завершения: оба режима доступны через UI; действия соответствуют состоянию Domain/Room; Unit-тесты, debug-сборка и автоматические Compose UI tests на Android Emulator проходят. Для полного закрытия Этапа 3 остаётся ручная проверка на физическом устройстве (insets, orientation, реальная плотность/шрифт и Sharesheet).
 
