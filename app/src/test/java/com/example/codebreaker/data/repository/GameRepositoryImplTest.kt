@@ -97,7 +97,7 @@ class GameRepositoryImplTest {
     @Test
     fun sameInstantUsesEachDeviceCalendarDate() = runBlocking {
         val clock = Clock.fixed(
-            Instant.parse("2026-12-26T23:30:00Z"),
+            Instant.parse("2026-12-26T20:30:00Z"),
             ZoneOffset.UTC,
         )
         val madridSession = StartDailyGameUseCase(
