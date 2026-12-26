@@ -287,7 +287,9 @@ class GameScreensInstrumentedTest {
         composeRule.onNodeWithText("ИСТОРИЯ ПОПЫТОК")
             .performScrollTo()
             .assertIsDisplayed()
-        composeRule.onNodeWithText("1234").assertIsDisplayed()
+        composeRule.onNodeWithText("1234")
+            .performScrollTo()
+            .assertIsDisplayed()
         composeRule.onNodeWithText("0").assertIsDisplayed()
         // Scrolling the left information column must not hide the right-side controls.
         composeRule.onNodeWithText("ПРОВЕРИТЬ КОД").assertIsDisplayed()
