@@ -226,7 +226,7 @@ private fun StatsPanel(state: GameUiState) {
                 )
                 StatValue(
                     modifier = Modifier.weight(1f),
-                    label = "ПОБЕДЫ",
+                    label = "ДОЛЯ ПОБЕД",
                     value = state.stats.winRatePercent.toInt().toString() + "%",
                     tint = NeonCyan,
                 )

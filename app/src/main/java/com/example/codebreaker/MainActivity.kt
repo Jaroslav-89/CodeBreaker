@@ -7,10 +7,18 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.codebreaker.presentation.game.GameViewModel
 import com.example.codebreaker.presentation.game.GameViewModelFactory
 import com.example.codebreaker.presentation.navigation.CodeBreakerApp
 import com.example.codebreaker.ui.theme.CodeBreakerTheme
+import java.time.Duration
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
 
 class MainActivity : ComponentActivity() {
@@ -45,6 +53,24 @@ class MainActivity : ComponentActivity() {
                     onOpenStatistics = gameViewModel::openStatistics,
                     onHome = gameViewModel::returnHome,
                 )
+            }
+        }
+
+        // Re-read the Moscow daily session when returning to the foreground,
+        // and also at midnight if the app remains open on the home screen.
+        lifecycleScope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                gameViewModel.refreshHomeForCurrentDay()
+                val moscowZone = ZoneId.of("Europe/Moscow")
+                while (true) {
+                    val now = ZonedDateTime.now(moscowZone)
+                    val nextMidnight = now.toLocalDate().plusDays(1).atStartOfDay(moscowZone)
+                    val millisUntilMidnight = Duration.between(now, nextMidnight)
+                        .toMillis()
+                        .coerceAtLeast(1L)
+                    delay(millisUntilMidnight)
+                    gameViewModel.refreshHomeForCurrentDay()
+                }
             }
         }
     }

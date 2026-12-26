@@ -37,6 +37,15 @@ class GameViewModel(
         refreshHome()
     }
 
+    /**
+     * Refresh the home data when the Activity resumes or Moscow's daily
+     * challenge date changes. The UI remains authoritative from Room.
+     */
+    fun refreshHomeForCurrentDay() {
+        if (_uiState.value.route != GameRoute.HOME || _uiState.value.isBusy) return
+        refreshHome()
+    }
+
     fun startDailyGame() {
         if (!_uiState.value.canOpenDaily) return
         openGame { startDailyGameUseCase() }

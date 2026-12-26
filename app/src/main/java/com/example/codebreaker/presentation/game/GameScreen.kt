@@ -61,9 +61,8 @@ fun GameScreen(
             .background(CyberBackground)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -107,7 +106,7 @@ fun GameScreen(
         Button(
             onClick = onSubmit,
             enabled = state.canSubmit,
-            modifier = Modifier.fillMaxWidth().height(54.dp),
+            modifier = Modifier.fillMaxWidth().height(50.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = NeonGreen,
                 contentColor = Color(0xFF061910),
@@ -126,7 +125,12 @@ fun GameScreen(
             )
         }
 
-        GuessHistory(guesses = state.guesses)
+        // Only the history scrolls. The code slots, keypad and submit action
+        // stay in place while the player inspects older guesses.
+        GuessHistory(
+            guesses = state.guesses,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -138,8 +142,8 @@ private fun CurrentCodePanel(input: String, accent: Color) {
         border = BorderStroke(1.dp, accent.copy(alpha = 0.6f)),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("ТВОЯ КОМБИНАЦИЯ", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             Row(
@@ -151,7 +155,7 @@ private fun CurrentCodePanel(input: String, accent: Color) {
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(58.dp)
+                            .height(50.dp)
                             .background(CyberSurfaceRaised, RoundedCornerShape(10.dp))
                             .border(1.dp, CyberOutline, RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center,
@@ -161,7 +165,7 @@ private fun CurrentCodePanel(input: String, accent: Color) {
                             color = if (digit == "·") CyberOutline else accent,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 28.sp,
+                            fontSize = 26.sp,
                         )
                     }
                 }
@@ -184,7 +188,7 @@ private fun NumberPad(
         listOf("", "0", "⌫"),
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         rows.forEach { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -192,7 +196,7 @@ private fun NumberPad(
             ) {
                 row.forEach { key ->
                     if (key.isEmpty()) {
-                        Spacer(Modifier.weight(1f).height(52.dp))
+                        Spacer(Modifier.weight(1f).height(46.dp))
                     } else {
                         val isDelete = key == "⌫"
                         val canUse = enabled && if (isDelete) {
@@ -205,14 +209,14 @@ private fun NumberPad(
                                 if (isDelete) onDelete() else onDigit(key.first())
                             },
                             enabled = canUse,
-                            modifier = Modifier.weight(1f).height(52.dp),
+                            modifier = Modifier.weight(1f).height(46.dp),
                             shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(1.dp, CyberOutline),
                         ) {
                             Text(
                                 text = key,
                                 color = if (isDelete) NeonPink else CyberText,
-                                fontSize = 21.sp,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
@@ -224,8 +228,16 @@ private fun NumberPad(
 }
 
 @Composable
-private fun GuessHistory(guesses: List<Guess>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun GuessHistory(
+    guesses: List<Guess>,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Text(
             text = "ИСТОРИЯ ПОПЫТОК",
             color = NeonCyan,

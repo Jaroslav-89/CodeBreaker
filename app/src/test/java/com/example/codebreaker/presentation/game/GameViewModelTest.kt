@@ -18,7 +18,9 @@ import com.example.codebreaker.domain.usecase.StartDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.SubmitGuessUseCase
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -40,9 +42,8 @@ class GameViewModelTest {
 
     private val mainDispatcher = UnconfinedTestDispatcher()
     private lateinit var repository: FakeGameRepository
-    private val clock = Clock.fixed(
-        java.time.Instant.parse("2026-12-26T08:00:00Z"),
-        ZoneOffset.UTC,
+    private val clock = MutableClock(
+        Instant.parse("2026-12-26T20:59:00Z"),
     )
 
     @Before
@@ -134,6 +135,40 @@ class GameViewModelTest {
     }
 
     @Test
+    fun dailyCardRefreshesWhenTheMoscowDateChangesWhileHomeIsVisible() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.startDailyGame()
+        advanceUntilIdle()
+        val secret = requireNotNull(viewModel.uiState.value.session).secretCode
+        secret.forEach(viewModel::addDigit)
+        viewModel.submitGuess()
+        advanceUntilIdle()
+        viewModel.returnHome()
+        advanceUntilIdle()
+
+        assertEquals(GameStatus.WON, viewModel.uiState.value.dailySession?.status)
+        assertEquals("ВЫПОЛНЕНО", viewModel.uiState.value.dailyActionLabel)
+
+        // 20:59 UTC is 23:59 in Moscow; crossing 21:00 UTC starts a new day.
+        clock.setInstant(Instant.parse("2026-12-26T21:01:00Z"))
+        viewModel.refreshHomeForCurrentDay()
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.uiState.value.dailySession)
+        assertEquals("НАЧАТЬ ИСПЫТАНИЕ", viewModel.uiState.value.dailyActionLabel)
+        assertTrue(viewModel.uiState.value.canOpenDaily)
+
+        viewModel.startDailyGame()
+        advanceUntilIdle()
+        assertEquals(
+            LocalDate.parse("2026-12-27"),
+            viewModel.uiState.value.session?.challengeDate,
+        )
+    }
+
+    @Test
     fun statisticsLoadsOverallAndModeSpecificResults() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -205,6 +240,22 @@ class GameViewModelTest {
             getGameStatsUseCase = GetGameStatsUseCase(repository),
             submitGuessUseCase = SubmitGuessUseCase(repository, clock),
         )
+
+    private class MutableClock(
+        private var currentInstant: Instant,
+        private val currentZone: ZoneId = ZoneOffset.UTC,
+    ) : Clock() {
+        override fun getZone(): ZoneId = currentZone
+
+        override fun withZone(zone: ZoneId): Clock =
+            MutableClock(currentInstant, zone)
+
+        override fun instant(): Instant = currentInstant
+
+        fun setInstant(value: Instant) {
+            currentInstant = value
+        }
+    }
 
     private class FakeGameRepository : GameRepository {
         private val sessions = linkedMapOf<String, GameSession>()
