@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -204,8 +205,8 @@ class GameScreensInstrumentedTest {
         composeRule.onNodeWithText("ПРИМЕР").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Компьютер задумал:").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Твой ход:").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("0834").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("8134").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("0834").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("8134").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("БЫКА").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("КОРОВА").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(
