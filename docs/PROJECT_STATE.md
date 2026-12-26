@@ -28,7 +28,7 @@ Code Breaker — Android-игра «Быки и коровы» с киберпа
 Снимок фактического состояния на 2026-12-26:
 - `master`: `2763e1187be9e6b38bed1b94a70c503dbaf2ac72` (исходный scaffold; default branch GitHub).
 - `dev`: `f0f64f026d2aaecfcfa323b2cc9e0c2d51a164e4` — merge commit PR #5.
-- Текущая рабочая ветка: `feature/gameplay-ui`, создана от `dev`; PR #6 открыт в `dev`. Последний code/resource commit: `0f1f23b918e828f5e35d54f58964d7e9f78ec0e3`; CI run #64 завершился success. Artifact `codebreaker-debug-apk`: ID `17905884206`, хранится до 2027-01-02. Run #59 завершился failure только из-за UI-селектора, run #60 был отменён после следующего push; исправленная версия вместе с правилами прошла run #61.
+- Текущая рабочая ветка: `feature/gameplay-ui`, создана от `dev`; PR #6 открыт в `dev`. Последний code/resource commit: `797254e74d525ab4ef2b383099ab57aa32c38c64`; иконка проверена в run #64 success. UI accessibility fix заменяет mergeDescendants на clearAndSetSemantics после failure run #66; следующий CI проверит исправление. Artifact `codebreaker-debug-apk`: ID `17905884206`, хранится до 2027-01-02. Run #59 завершился failure только из-за UI-селектора, run #60 был отменён после следующего push; исправленная версия вместе с правилами прошла run #61.
 - PR #1 — [инициализация документации](https://github.com/Jaroslav-89/CodeBreaker/pull/1) — merged.
 - PR #2 — [GitHub Actions CI](https://github.com/Jaroslav-89/CodeBreaker/pull/2) — merged.
 - PR #3 — [фиксация состояния CI](https://github.com/Jaroslav-89/CodeBreaker/pull/3) — merged.
@@ -116,14 +116,15 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 - Добавлены Compose instrumentation tests в `app/src/androidTest/.../GameScreensInstrumentedTest.kt`: раскрытие/скрытие истории на результате, доступность действий ResultScreen на высоте 320 dp, компактная клавиатура на 480 dp, ultra-compact прокрутка при 340 dp, отображение ошибки старта тренировки и открытие правил с главного экрана с проверкой примера 0834 / 8134 и возврата назад. Тест перехода в правила и разбора примера добавлен в cef2aaf; run #59 выявил только ошибку селектора текста, исправленную в 72a2960. Run #60 проверяет новую версию.
 - Activity-scoped ViewModel, Compose navigation по GameRoute и обработка системной кнопки Back.
 - Экраны используют statusBarsPadding/navigationBarsPadding; контент прокручивается для коротких экранов.
-- Добавлен отдельный `RulesScreen`, открываемый кнопкой «ПРАВИЛА ИГРЫ» с главного экрана; описаны четыре уникальные цифры 0–9, ведущий ноль, определения быка и коровы, лимит 10 попыток и пример с секретом 0834 и ходом 8134. Строки секретного кода и хода доступны экранным дикторам через contentDescription. Дополнительно включено mergeDescendants, чтобы TalkBack озвучивал код целиком без повторного чтения отдельных цифр; Compose test проверяет отсутствие раздельно доступных цифр. Это исправляет замечание Codex review; CI для фикса ожидается.
+- Добавлен отдельный `RulesScreen`, открываемый кнопкой «ПРАВИЛА ИГРЫ» с главного экрана; описаны четыре уникальные цифры 0–9, ведущий ноль, определения быка и коровы, лимит 10 попыток и пример с секретом 0834 и ходом 8134. Строки секретного кода и хода доступны экранным дикторам через contentDescription. run #66 показал, что mergeDescendants оставляет дочерние Text в объединённой семантике. В текущем фиксе используется clearAndSetSemantics: экранный диктор получает только полную последовательность; UI-тест проверяет отсутствие отдельных цифр. Повторный CI ожидается.
 - Добавлена неоновая иконка Code Breaker: замок, четыре цветные цифровые плитки и четыре индикатора подсказок. Подключены adaptive и round launcher icon, отдельный монохромный vector drawable для themed icons; финальная resource-сборка и UI-regression tests прошли в CI run #64 на commit 0f1f23b.
 - Unit-тесты: дубли цифр игнорируются, длина ввода ограничена 4, удаление последней цифры, успешная попытка сохраняется и переводит приложение к экрану результата.
 
 Текущее ограничение проверки:
 - GitHub Actions run #61 на commit dc86040 завершился success: Unit-тесты, debug-сборка, Compose instrumentation tests на Android Emulator и upload APK/Room schema artifact прошли.
 - CI run #62 на промежуточном icon commit 1a41153 отменён новым push.
-- **CI run #64** на итоговый code/resource commit 0f1f23b завершился success: Unit-тесты, `:app:assembleDebug`, KVM setup, `:app:connectedDebugAndroidTest` и upload `codebreaker-debug-apk` / Room schema artifact прошли.
+- **CI run #64** на итоговый icon/resource commit 0f1f23b завершился success: Unit-тесты, `:app:assembleDebug`, KVM setup, `:app:connectedDebugAndroidTest` и upload `codebreaker-debug-apk` / Room schema artifact прошли.
+- CI run #66: Unit/build и KVM setup — success; Compose instrumentation tests — failure на новом assertion раздельной доступности цифр. В commit с `clearAndSetSemantics` добавлено исправление; ожидается повторный run.
 - Artifact ID `17905884206`, размер 12,772,365 bytes, срок хранения до 2027-01-02T10:20:38Z.
 - Локальная Gradle-сборка не запускалась.
 - GitHub Actions run #39 и #40 были отменены после последовательных push.
