@@ -19,7 +19,7 @@ GitHub Actions workflow: [`.github/workflows/android-ci.yml`](.github/workflows/
 
 Автоматически запускается при push в `dev`/`master` и при открытии или обновлении PR с целевой веткой `dev`/`master`. Также доступен ручной запуск через GitHub Actions.
 
-Workflow использует Temurin JDK 21, Android SDK Platform 37, запускает Unit-тесты и собирает debug APK, затем выполняет `:app:connectedDebugAndroidTest` на Android Emulator (API 35, Google APIs, KVM). Debug APK и экспортированная Room schema доступны в Artifacts соответствующего запуска GitHub Actions в течение 7 дней. Release-пакет и публикация в магазин этим workflow не выполняются.
+Workflow использует Temurin JDK 21, Android SDK Platform 37, запускает Unit-тесты и собирает debug APK, затем выполняет `:app:connectedDebugAndroidTest` на Android Emulator (API 35, Google APIs, KVM). HTML/XML отчёты instrumentation tests публикуются отдельным artifact даже при падении UI-тестов; debug APK и экспортированная Room schema публикуются при успешном workflow. Artifacts хранятся 7 дней. Release-пакет и публикация в магазин этим workflow не выполняются.
 
 ## Git-стратегия
 - `master` — стабильная ветка релизов.
