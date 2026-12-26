@@ -28,7 +28,7 @@ Code Breaker — Android-игра «Быки и коровы» с киберпа
 Снимок фактического состояния на 2026-12-26:
 - `master`: `2763e1187be9e6b38bed1b94a70c503dbaf2ac72` (исходный scaffold; default branch GitHub).
 - `dev`: `f0f64f026d2aaecfcfa323b2cc9e0c2d51a164e4` — merge commit PR #5.
-- Текущая рабочая ветка: `feature/gameplay-ui`, PR #6 открыт в `dev`. Последний code/test commit `203788b8e05f639954c495b4ae38db75deb632d8`; в MainActivity GAME запрашивает landscape, остальные маршруты — portrait, функция ориентации покрыта unit-тестом. CI run #84 на `49ae528` подтвердил compact/portrait/landscape UI; CI run #86 на `203788b` завершился success: Unit/Robolectric, debug build, Compose instrumentation tests API 35, upload reports и APK/Room schema artifact прошли. Текущий artifact `codebreaker-debug-apk`: ID `17910009175`, размер 12,779,966 bytes, действует до `2027-01-02T11:55:26Z`.
+- Текущая рабочая ветка: `feature/gameplay-ui`, PR #6 открыт в `dev`. Последний подтверждённый code/test commit до переименования пакета — `203788b8e05f639954c495b4ae38db75deb632d8`; CI run #86 завершился success: Unit/Robolectric, debug build, Compose instrumentation tests API 35, upload reports и APK/Room schema artifact прошли. CI run #87 на head `4dd9229` завершился failure в `GameRepositoryImplTest > classMethod` при сетевом чтении MavenArtifactFetcher (`IOException`); emulator tests не запускались. Текущая задача меняет package/namespace/applicationId на `com.jaroapps.codebreaker`, перемещает Kotlin source/test directories и Room schema v1 без изменения структуры БД. Новый CI ожидается после коммита.
 - PR #1 — [инициализация документации](https://github.com/Jaroslav-89/CodeBreaker/pull/1) — merged.
 - PR #2 — [GitHub Actions CI](https://github.com/Jaroslav-89/CodeBreaker/pull/2) — merged.
 - PR #3 — [фиксация состояния CI](https://github.com/Jaroslav-89/CodeBreaker/pull/3) — merged.
@@ -73,7 +73,7 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 **PR:** [#5](https://github.com/Jaroslav-89/CodeBreaker/pull/5), merged в `dev` 2026-12-26.  
 **Merge commit:** `f0f64f026d2aaecfcfa323b2cc9e0c2d51a164e4`.  
 **Проверка:** PR run #37 и post-merge dev run #38 — success.  
-**Schema:** `app/schemas/com.example.codebreaker.data.local.database.AppDatabase/1.json`.
+**Schema:** `app/schemas/com.jaroapps.codebreaker.data.local.database.AppDatabase/1.json`.
 
 Реализовано:
 - Room 2.8.5 + Room Gradle Plugin для экспорта схем, KSP 2.3.16, Koin Android 4.1.1; Robolectric 4.17 для тестов Room на JVM.
@@ -151,13 +151,13 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 ## 7. Android/Gradle конфигурация
 
 - Single-module `:app`.
-- Namespace/applicationId пока шаблонный: `com.example.codebreaker`.
+- Namespace/applicationId выбран до первой публикации: `com.jaroapps.codebreaker`.
 - minSdk 26, compileSdk 37, targetSdk 37.
 - AGP 9.4.1, Kotlin 2.2.10, Gradle 9.6.0; CI исполняет Gradle на Temurin JDK 21.
 - Room/Room Gradle Plugin 2.8.5, KSP 2.3.16, Koin 4.1.1, Robolectric 4.17.
 - Для ViewModel добавлена Lifecycle ViewModel KTX; для тестов — kotlinx-coroutines-test.
 - Совместимость minSdk 26: для преобразования Instant в локальную календарную дату применять instant.atZone(zoneIdProvider()).toLocalDate(); LocalDate.ofInstant() не использовать, поскольку этот метод отсутствует в системной реализации java.time на минимальном Android API.
-- [ ] Окончательный applicationId не выбран; требуется до первой публикации.
+- [x] Окончательный applicationId выбран и зафиксирован до первой публикации: `com.jaroapps.codebreaker`.
 - [ ] Локальная сборка/проверка устройства не выполнялась.
 
 ## 8. Что остаётся после текущего UI-среза
@@ -172,7 +172,7 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 
 ## 9. Следующие действия
 
-1. Провести ручную проверку на физическом Android-устройстве: автоматический переход GAME в landscape и обратно в portrait, системные insets, реальные размеры/шрифты, две колонки, независимый scroll истории, доступность keypad/submit, Sharesheet без секрета, смену локальной даты и часового пояса во время активной DAILY-партии, pending submit + system Back, Statistics и восстановление после пересоздания Activity.
+1. Проверить CI после переименования package/namespace/applicationId (`com.jaroapps.codebreaker`): Unit/Robolectric, debug APK, Compose UI tests и экспорт Room schema. Убедиться, что в активных source/test/config/docs нет ссылок на старый package. Затем провести ручную проверку на физическом Android-устройстве: автоматический переход GAME в landscape и обратно в portrait, системные insets, реальные размеры/шрифты, две колонки, независимый scroll истории, доступность keypad/submit, Sharesheet без секрета, смену локальной даты и часового пояса во время активной DAILY-партии, pending submit + system Back, Statistics и восстановление после пересоздания Activity.
 2. После ручной проверки и явного согласования слить PR #6 в `dev`; самостоятельно merge не выполнять.
 3. После merge создать `feature/ads-analytics` от актуального `dev` и начать Этап 4 по ROADMAP.
 4. Если физического устройства нет, зафиксировать этот факт и согласовать с пользователем, достаточно ли ему CI emulator acceptance для закрытия UI-этапа.
@@ -190,3 +190,5 @@ Fallback для нулевого 32-битного состояния DailyCodeG
 > Соблюдай правила ветвления: feature/fix от актуальной dev, PR обратно в dev; не коммить напрямую в master/dev. После каждой задачи обновляй docs/PROJECT_STATE.md и docs/ROADMAP.md в той же feature-ветке/PR. Проверяй облачную сборку и тесты; не отмечай задачу завершённой без необходимых проверок.
 >
 > Продолжай с первого незавершённого пункта ROADMAP.md. PR #5 уже слит в dev. На момент этой передачи первый UI-срез находится в PR #6 (feature/gameplay-ui); проверь его текущий результат прежде чем добавлять дублирующие изменения. Не сливай PR без согласования.
+
+- Package migration: `com.example.codebreaker` → `com.jaroapps.codebreaker` выполняется до первой публикации. При установке новой сборки с изменённым applicationId Android воспринимает её как отдельное приложение; автоматического переноса локальной Room-базы от старого applicationId не будет.

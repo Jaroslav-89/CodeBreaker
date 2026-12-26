@@ -19,7 +19,7 @@ Code Breaker — бесплатная Android-игра в классическу
 - Авторизация, сервер, облачная синхронизация, мультиплеер и глобальные рейтинги не входят в MVP.
 - Основная игра полностью работает без подключения к интернету.
 
-Текущая конфигурация Android Studio-шаблона: `namespace/applicationId = com.example.codebreaker`, `minSdk = 26`, `compileSdk = 37`, `targetSdk = 37`. Перед первой публикацией требуется выбрать окончательный уникальный `applicationId`, проверить актуальные требования RuStore и совместимость SDK. После публикации менять applicationId нельзя без выпуска отдельного приложения.
+Текущая конфигурация: `namespace/applicationId = com.jaroapps.codebreaker`, `minSdk = 26`, `compileSdk = 37`, `targetSdk = 37`. Идентификатор выбран до первой публикации. После публикации менять applicationId нельзя без выпуска отдельного приложения.
 
 ### Launcher icon
 - Основная иконка — неоновая цифровая комбинация из четырёх плиток, замок и индикаторы обратной связи на тёмно-синем фоне.
@@ -208,7 +208,7 @@ Code Breaker — бесплатная Android-игра в классическу
 
 Статистика вычисляется только по статусам `WON` и `LOST`; `IN_PROGRESS` и `EXPIRED` исключаются из всех процентов и агрегатов.
 
-Сгенерированная схема Room version 1 хранится в `app/schemas/com.example.codebreaker.data.local.database.AppDatabase/1.json`. Каждое изменение схемы должно увеличивать версию БД, сопровождаться миграцией и добавлением нового JSON schema snapshot.
+Сгенерированная схема Room version 1 хранится в `app/schemas/com.jaroapps.codebreaker.data.local.database.AppDatabase/1.json`. Каждое изменение схемы должно увеличивать версию БД, сопровождаться миграцией и добавлением нового JSON schema snapshot.
 
 ### DataStore
 

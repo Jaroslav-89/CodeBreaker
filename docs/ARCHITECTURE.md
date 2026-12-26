@@ -23,20 +23,20 @@
 - стартовый `MainActivity.kt` и Compose theme.
 
 Текущая конфигурация app-модуля:
-- `namespace = "com.example.codebreaker"`;
-- `applicationId = "com.example.codebreaker"`;
+- `namespace = "com.jaroapps.codebreaker"`;
+- `applicationId = "com.jaroapps.codebreaker"`;
 - `minSdk = 26`;
 - `compileSdk = 37`;
 - `targetSdk = 37`.
 
-До первой публикации нужно заменить шаблонный идентификатор приложения на окончательный уникальный. Не менять его после выхода первой версии в RuStore. `minSdk`, `compileSdk`, `targetSdk`, AGP и Kotlin не обновлять произвольно: проверять их совместимость с зависимостями и требованиями RuStore.
+Окончательный package/namespace/applicationId до первой публикации выбран как `com.jaroapps.codebreaker`. Не менять applicationId после выхода первой версии в RuStore. `minSdk`, `compileSdk`, `targetSdk`, AGP и Kotlin не обновлять произвольно: проверять их совместимость с зависимостями и требованиями RuStore.
 
 ## 3. Целевая структура пакетов
 
-Структура показана относительно текущего namespace. После выбора release namespace пакеты будут перенесены в соответствующий package.
+Структура показана относительно текущего namespace `com.jaroapps.codebreaker`.
 
 ```text
-com.example.codebreaker/
+com.jaroapps.codebreaker/
 ├── MainActivity.kt
 ├── CodeBreakerApplication.kt
 │
@@ -287,7 +287,7 @@ Koin модули:
 
 UseCase-границы: `StartDailyGameUseCase`, `StartTrainingGameUseCase`, `GetActiveGameUseCase`, `ExpirePreviousDailyGameUseCase` и `GetGameStatsUseCase`. Koin-модули разделены на Domain, Database и Repository.
 
-Room schema v1 экспортирована Room Gradle Plugin и зафиксирована в `app/schemas/com.example.codebreaker.data.local.database.AppDatabase/1.json`. Она включает уникальные индексы сессий, composite unique индекс попытки и FK с CASCADE. Room/repository Unit-тесты и debug-сборка прошли PR run #37; merge commit PR #5 и post-merge run #38 на `dev` также завершились success.
+Room schema v1 экспортирована Room Gradle Plugin и зафиксирована в `app/schemas/com.jaroapps.codebreaker.data.local.database.AppDatabase/1.json`. Она включает уникальные индексы сессий, composite unique индекс попытки и FK с CASCADE. Room/repository Unit-тесты и debug-сборка прошли PR run #37; merge commit PR #5 и post-merge run #38 на `dev` также завершились success.
 
 
 ## 12. Командование ходом и время

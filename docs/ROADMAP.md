@@ -23,7 +23,7 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 
 - [x] Изучен существующий Android Studio Compose scaffold.
 - [x] Подтверждён один Gradle-модуль `:app`.
-- [x] Зафиксированы исходные настройки Gradle, Version Catalog и package `com.example.codebreaker`.
+- [x] Зафиксированы исходные настройки Gradle, Version Catalog и package `com.jaroapps.codebreaker`.
 - [x] Подготовлен README с назначением продукта, MVP, технологическим стеком и стратегией Git-веток.
 - [x] Подготовлено техническое задание `docs/TECHNICAL_SPEC.md`.
 - [x] Подготовлено архитектурное описание `docs/ARCHITECTURE.md`.
@@ -33,7 +33,7 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 - [x] Создана интеграционная ветка `dev` от `master`.
 - [x] PR #1 перенаправлен из `master` в `dev`.
 - [x] PR #1 слит в `dev`.
-- [ ] Определить окончательный уникальный `applicationId` до первой публикации.
+- [x] Определить окончательный уникальный `applicationId` до первой публикации: `com.jaroapps.codebreaker`; до публикации допускается смена applicationId.
 - [x] GitHub Actions CI для PR/push в `dev` и `master` выполняет Unit-тесты, debug-сборку и upload APK artifact.
 
 Критерий завершения: документация слита в `dev`; исходный проект проходит debug-сборку; идентификатор приложения и инструментальная конфигурация согласованы; CI проверяет последующие PR.
@@ -69,7 +69,7 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 
 ## Этап 3. Основные игровые экраны
 
-Ветка: `feature/gameplay-ui`. PR: [#6 — initial offline gameplay flow](https://github.com/Jaroslav-89/CodeBreaker/pull/6), открыт в `dev`. Выполнен первый вертикальный срез; этап продолжается до успешных проверок и ручного тестирования.
+Ветка: `feature/gameplay-ui`. PR: [#6 — initial offline gameplay flow](https://github.com/Jaroslav-89/CodeBreaker/pull/6), открыт в `dev`. Выполнен первый вертикальный срез; этап продолжается до успешных проверок и ручного тестирования. Package/namespace/applicationId переименовывается в `com.jaroapps.codebreaker`; CI run #87 перед этим изменением имел сетевой failure при MavenArtifactFetcher.
 
 - [~] Создать киберпанк-тему и базовые компоненты — первая тёмная Material 3 тема добавлена; визуальная проверка на устройствах ещё не выполнена.
 - [~] Реализовать главный экран — есть карточки «Код дня» и «Тренировка», resume active training и сводные показатели; статус DAILY (начать/продолжить/выполнено) подгружается из сохранённой сессии; карточка переобновляется по местной дате устройства при возвращении Activity, местной полуночи и системных событиях смены даты/времени/часового пояса.
@@ -112,7 +112,7 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 ## Этап 5. Подготовка к RuStore
 
 Ветка: `release/1.0.0`, создаётся от проверенной `dev`; PR направляется в `master`.
-- [ ] Выбрать и зафиксировать окончательный applicationId.
+- [x] Выбрать и зафиксировать окончательный applicationId — `com.jaroapps.codebreaker`.
 - [ ] Проверить актуальные версии targetSdk и требования магазина.
 - [x] Подготовить иконку приложения — готов неоновый artwork, подключены adaptive и round launcher resources и отдельная monochrome vector icon. CI run #64 подтвердил resource build, Unit, Compose UI tests и debug APK artifact upload.
 - [ ] Подготовить скриншоты, описание, возрастной рейтинг.

@@ -41,7 +41,7 @@ Workflow использует Temurin JDK 21, Android SDK Platform 37, запу�
 История чата не является источником истины. После каждой задачи обновлять PROJECT_STATE.md и ROADMAP.md в той же feature-ветке/PR. Не отмечать работу выполненной без проверок.
 
 ## Исходный Android Studio scaffold
-В репозитории один модуль `:app`, Kotlin DSL, Version Catalog. Исходные параметры шаблона: package `com.example.codebreaker`, minSdk 26, compileSdk 37, targetSdk 37. Перед первой публикацией выбрать окончательный уникальный applicationId и проверить совместимость SDK. После публикации applicationId не менять.
+В репозитории один модуль `:app`, Kotlin DSL, Version Catalog. Текущие параметры: package/namespace/applicationId `com.jaroapps.codebreaker`, minSdk 26, compileSdk 37, targetSdk 37. Идентификатор выбран до первой публикации; после публикации менять applicationId нельзя.
 
 ## Принципы
 - Single-module Kotlin + Jetpack Compose + Material 3.

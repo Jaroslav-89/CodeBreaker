@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.codebreaker"
+    namespace = "com.jaroapps.codebreaker"
     compileSdk { version = release(37) }
 
     defaultConfig {
-        applicationId = "com.example.codebreaker"
+        applicationId = "com.jaroapps.codebreaker"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
