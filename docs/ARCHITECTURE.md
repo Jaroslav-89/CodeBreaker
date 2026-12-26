@@ -62,6 +62,8 @@ com.example.codebreaker/
 │   ├── statistics/
 │   │   ├── StatisticsScreen.kt
 │   │   └── StatisticsViewModel.kt
+│   ├── rules/
+│   │   └── RulesScreen.kt
 │   ├── settings/
 │   │   ├── SettingsScreen.kt
 │   │   └── SettingsViewModel.kt
