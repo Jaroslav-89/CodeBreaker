@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.codebreaker"
+    namespace = "com.jaroapps.codebreaker"
     compileSdk { version = release(37) }
 
     defaultConfig {
-        applicationId = "com.example.codebreaker"
+        applicationId = "com.jaroapps.codebreaker"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
@@ -65,6 +65,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
 
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
@@ -75,6 +76,7 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlinx.coroutines.core)
+    testImplementation(libs.kotlinx.coroutines.test)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
