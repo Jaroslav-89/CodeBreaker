@@ -10,14 +10,17 @@ import com.example.codebreaker.domain.engine.SubmitGuessCalculator
 import com.example.codebreaker.domain.engine.TrainingCodeGenerator
 import com.example.codebreaker.domain.model.GameMode
 import com.example.codebreaker.domain.model.GameStatus
+import com.example.codebreaker.domain.usecase.ExpirePreviousDailyGameUseCase
 import com.example.codebreaker.domain.usecase.GetActiveTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.GetGameStatsUseCase
+import com.example.codebreaker.domain.usecase.GetTodayDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartDailyGameUseCase
 import com.example.codebreaker.domain.usecase.StartTrainingGameUseCase
 import com.example.codebreaker.domain.usecase.SubmitGuessUseCase
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -66,17 +69,74 @@ class GameRepositoryImplTest {
     }
 
     @Test
-    fun noArgumentDailyStartUsesEuropeMoscowCalendarDate() = runBlocking {
-        // 21:30 UTC is already 00:30 on the next day in Moscow.
-        val instant = Instant.parse("2026-12-25T21:30:00Z")
+    @Config(sdk = [26])
+    fun noArgumentDailyStartUsesDeviceLocalDateOnApi26() = runBlocking {
+        // 23:30 UTC is 00:30 the next day in Madrid during winter.
+        val instant = Instant.parse("2026-12-25T23:30:00Z")
         val clock = Clock.fixed(instant, ZoneOffset.UTC)
-        val useCase = StartDailyGameUseCase(repository, DailyCodeGenerator(), clock)
+        val deviceZone = ZoneId.of("Europe/Madrid")
+        val zoneIdProvider = { deviceZone }
+        val useCase = StartDailyGameUseCase(
+            repository,
+            DailyCodeGenerator(),
+            clock,
+            zoneIdProvider,
+        )
 
         val session = useCase()
 
         assertEquals(LocalDate.parse("2026-12-26"), session.challengeDate)
         assertEquals(instant.toEpochMilli(), session.startedAtEpochMs)
         assertEquals("8905", session.secretCode)
+        assertEquals(
+            session.id,
+            GetTodayDailyGameUseCase(repository, clock, zoneIdProvider)()?.id,
+        )
+    }
+
+    @Test
+    fun sameInstantUsesEachDeviceCalendarDate() = runBlocking {
+        val clock = Clock.fixed(
+            Instant.parse("2026-12-26T20:30:00Z"),
+            ZoneOffset.UTC,
+        )
+        val madridSession = StartDailyGameUseCase(
+            repository,
+            DailyCodeGenerator(),
+            clock,
+        ) { ZoneId.of("Europe/Madrid") }()
+
+        val tokyoSession = StartDailyGameUseCase(
+            repository,
+            DailyCodeGenerator(),
+            clock,
+        ) { ZoneId.of("Asia/Tokyo") }()
+
+        assertEquals(LocalDate.parse("2026-12-26"), madridSession.challengeDate)
+        assertEquals(LocalDate.parse("2026-12-27"), tokyoSession.challengeDate)
+        assertNotEquals(madridSession.secretCode, tokyoSession.secretCode)
+    }
+
+    @Test
+    @Config(sdk = [26])
+    fun expirationUsesDeviceLocalDateOnMinimumAndroidApi() = runBlocking {
+        val yesterday = LocalDate.parse("2026-12-25")
+        val oldSession = StartDailyGameUseCase(repository, DailyCodeGenerator())(
+            date = yesterday,
+            startedAtEpochMs = 1_000L,
+        )
+        // 23:30 UTC is 00:30 the next day in Madrid during winter.
+        val clock = Clock.fixed(
+            Instant.parse("2026-12-25T23:30:00Z"),
+            ZoneOffset.UTC,
+        )
+
+        val currentDate = ExpirePreviousDailyGameUseCase(repository, clock) {
+            ZoneId.of("Europe/Madrid")
+        }()
+
+        assertEquals(LocalDate.parse("2026-12-26"), currentDate)
+        assertEquals(GameStatus.EXPIRED, repository.getSession(oldSession.id)?.status)
     }
 
     @Test

@@ -32,53 +32,68 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 - [x] Добавлены правила непрерывности `docs/DEVELOPMENT_WORKFLOW.md`.
 - [x] Создана интеграционная ветка `dev` от `master`.
 - [x] PR #1 перенаправлен из `master` в `dev`.
-- [x] Слить PR #1 в `dev`.
+- [x] PR #1 слит в `dev`.
 - [ ] Определить окончательный уникальный `applicationId` до первой публикации.
-- [x] Проверена исходная debug-сборка и Unit-тесты в GitHub Actions: PR #2 run #5 и push в `dev` run #11 — success.
-- [x] Текущая связка Gradle/JDK/AGP/Kotlin/Android SDK подтверждена успешной облачной debug-сборкой; требования RuStore проверяются перед релизом.
-- [x] Настроить и проверить GitHub Actions CI для PR/push в `dev` и `master`: run #5 для PR #2 успешно выполнил Unit-тесты, debug-сборку и upload APK artifact.
+- [x] GitHub Actions CI для PR/push в `dev` и `master` выполняет Unit-тесты, debug-сборку и upload APK artifact.
 
 Критерий завершения: документация слита в `dev`; исходный проект проходит debug-сборку; идентификатор приложения и инструментальная конфигурация согласованы; CI проверяет последующие PR.
 
 ## Этап 1. Игровой движок
 
 Ветка: `feature/game-engine`. PR: [#4 — core game engine](https://github.com/Jaroslav-89/CodeBreaker/pull/4), принят в `dev` 2026-12-26 методом squash; merge commit `3f80608f0421bdad8f1da29c37279cc5565a2c19`.
-- [x] Добавлены Domain-модели GameMode, GameStatus, GameSession, Guess и GuessFeedback; проверены CI run #13.
-- [x] Реализованы CodeValidator и CodeEvaluator; проверены CI run #13.
-- [x] Реализован TrainingCodeGenerator на SecureRandom + Fisher–Yates; проверен CI run #13.
-- [x] Реализован DailyCodeGenerator v1 на SHA-256 + xorshift32 + Fisher–Yates; проверен CI run #13.
-- [x] Golden-тесты для нескольких дат, включая `2026-01-15 → 0521` с ведущим нулём, прошли в CI run #19.
-- [x] SubmitGuessUseCase обрабатывает 10 попыток, победу на 4 быках, поражение и запрет ходов после завершения; проверен CI run #13.
-- [x] Все Unit-тесты evaluator, обоих генераторов и переходов состояния партии прошли на последнем HEAD PR #4 в CI run #19.
+
+- [x] Добавлены Domain-модели GameMode, GameStatus, GameSession, Guess и GuessFeedback.
+- [x] Реализованы CodeValidator и CodeEvaluator.
+- [x] Реализован TrainingCodeGenerator на SecureRandom + Fisher–Yates.
+- [x] Реализован DailyCodeGenerator v1 на SHA-256 + xorshift32 + Fisher–Yates.
+- [x] Golden-тесты для нескольких дат, включая `2026-01-15 → 0521` с ведущим нулём, прошли CI.
+- [x] SubmitGuessUseCase обрабатывает 10 попыток, победу на 4 быках, поражение и запрет ходов после завершения.
+- [x] Все Unit-тесты evaluator, обоих генераторов и переходов состояния партии прошли на последнем head PR #4.
 
 Критерий завершения: тесты игровой логики проходят; Domain не зависит от Android UI, Room или SDK.
 
 ## Этап 2. Локальное хранение
 
-Ветка: `feature/local-persistence`, создана от актуального `dev` после merge PR #4. PR: [#5 — Room persistence и GameRepository](https://github.com/Jaroslav-89/CodeBreaker/pull/5), открыт. CI run #36 на актуальном head завершился success; Room schema v1 экспортирована и добавлена в репозиторий.
-- [x] Добавлены Room entities, DAO и AppDatabase; прошли CI run #36.
-- [x] Добавлены Domain-контракт GameRepository и Room-реализация GameRepositoryImpl; прошли CI run #36.
-- [x] Guess и GameSession сохраняются одной Room-транзакцией через withTransaction; проверено rollback-тестом и CI run #36.
-- [x] Реализовано возобновление единственной активной TRAINING-сессии через уникальный active_training_key; CI run #36 success.
-- [x] Гарантирована уникальность `daily:YYYY-MM-DD` индексом и create/get-or-existing транзакцией; CI run #36 success.
-- [x] Реализован перевод предыдущих IN_PROGRESS DAILY-сессий в EXPIRED; CI run #36 success.
-- [x] Реализован расчёт статистики только по WON/LOST; IN_PROGRESS и EXPIRED исключаются; CI run #36 success.
-- [x] Robolectric-тесты Room/repository на daily resume, `Europe/Moscow`, training resume, сохранение после reopen, rollback вставленной Guess при сбое UPDATE GameSession, EXPIRED, статистику и порядок попыток прошли CI run #36.
+Ветка: `feature/local-persistence`. PR: [#5 — Room persistence и GameRepository](https://github.com/Jaroslav-89/CodeBreaker/pull/5), merged в `dev` 2026-12-26; merge commit `f0f64f026d2aaecfcfa323b2cc9e0c2d51a164e4`. PR run #37 и post-merge dev run #38 завершились success. Room schema v1 находится в `app/schemas`.
 
-Критерий завершения: Room сохраняет партии и попытки, восстанавливает активные сессии, атомарно применяет ход; тесты и debug-сборка прошли CI run #36. PR #5 ожидает merge.
+- [x] Добавлены Room entities, DAO и AppDatabase.
+- [x] Добавлены Domain-контракт GameRepository и Room-реализация GameRepositoryImpl.
+- [x] Guess и GameSession сохраняются одной Room-транзакцией через withTransaction; rollback проверен тестами.
+- [x] Реализовано возобновление единственной активной TRAINING-сессии через уникальный active_training_key.
+- [x] Гарантирована уникальность `daily:YYYY-MM-DD` индексом и create/get-or-existing транзакцией.
+- [x] Реализован перевод предыдущих IN_PROGRESS DAILY-сессий в EXPIRED.
+- [x] Реализован расчёт статистики только по WON/LOST; IN_PROGRESS и EXPIRED исключаются.
+- [x] Robolectric-тесты Room/repository на daily resume, локальную календарную дату устройства, training resume, сохранение после reopen, транзакционный rollback, EXPIRED, статистику и порядок попыток прошли CI.
+
+Критерий завершения: Room сохраняет партии и попытки, восстанавливает активные сессии, атомарно применяет ход; тесты и debug-сборка прошли CI. PR #5 слит.
 
 ## Этап 3. Основные игровые экраны
 
-Планируемая ветка: `feature/gameplay-ui` (создать от актуальной `dev`).
-- [ ] Создать киберпанк-тему и базовые компоненты.
-- [ ] Реализовать главный экран.
-- [ ] Реализовать экран игры, цифровую клавиатуру и историю попыток.
-- [ ] Реализовать результат победы/поражения.
-- [ ] Реализовать статистику.
-- [ ] Подключить ViewModel, StateFlow и навигацию.
-- [ ] Проверить компактные экраны и системные insets.
+Ветка: `feature/gameplay-ui`. PR: [#6 — initial offline gameplay flow](https://github.com/Jaroslav-89/CodeBreaker/pull/6), открыт в `dev`. Выполнен первый вертикальный срез; этап продолжается до успешных проверок и ручного тестирования.
 
-Критерий завершения: оба режима доступны через UI; действия соответствуют состоянию Domain/Room.
+- [~] Создать киберпанк-тему и базовые компоненты — первая тёмная Material 3 тема добавлена; визуальная проверка на устройствах ещё не выполнена.
+- [~] Реализовать главный экран — есть карточки «Код дня» и «Тренировка», resume active training и сводные показатели; статус DAILY (начать/продолжить/выполнено) подгружается из сохранённой сессии; карточка переобновляется по местной дате устройства при возвращении Activity, местной полуночи и системных событиях смены даты/времени/часового пояса.
+- [x] Реализовать экран игры, цифровую клавиатуру и историю попыток — при входе на GAME автоматически запрашивается landscape, остальные маршруты возвращаются в portrait. Слева — «На главную», режим/сессия, попыток осталось, комбинация и история; справа — сетка 3×4 и «Проверить код». Компактный landscape прокручивает только левую колонку. CI run #86 подтвердил orientation mapping, portrait 360×800 dp, landscape 800×360 dp и compact landscape 360×340 dp.
+- [~] Реализовать результат победы/поражения — экран показывает секрет только для завершённой сессии; доступна новая тренировка после завершения тренировочной партии; контент прокручивается на коротких экранах. Для тестирования добавлена временная кнопка «История попыток», раскрывающая попытки с быками/коровами; при победе работает Sharesheet без секрета.
+- [~] Добавить с главного экрана отдельный экран правил игры с определениями быков/коров и примером 0834 / 8134; добавлен Compose UI-тест навигации и разбора примера. Первый run #59 обнаружил ошибку UI-селектора, исправленную в commit 72a2960 добавлением contentDescription; повторный CI run #60 ожидает завершения.
+- [~] Реализовать статистику — краткая сводка на главном экране и отдельный экран StatisticsScreen с разбивкой по всем играм/DAILY/TRAINING и средним/лучшим числом попыток до победы добавлены; run #44 выявил случайно пропущенные ModeCard/StatsPanel в HomeScreen, восстановлены в d24f2e1; новый CI и ручная проверка ещё нужны.
+- [~] Подключить ViewModel, StateFlow и навигацию — Activity-scoped GameViewModel, UseCase-only boundary, StateFlow и простая навигация добавлены; системный Back не уводит пользователя с экрана во время незавершённой записи.
+- [~] Проверить компактные экраны и системные insets — для высоты менее 520 dp keypad перестраивается в две строки; ниже 400 dp вся игровая колонка прокручивается. Compose UI tests на Android Emulator прошли для 480/340 dp и ResultScreen 320 dp; ручная проверка на физическом устройстве ещё требуется.
+- [x] Unit-тесты ViewModel покрывают ввод, историю результата, смену локальной даты, истечение DAILY во время активной игры, смену часового пояса Мадрид → Токио, запрет устаревшего хода, ошибки старта тренировки, pending write и статистику; CI run #86 — success.
+- [x] Добавлены Compose instrumentation tests: Result history toggle, короткий ResultScreen (320 dp), компактная GAME клавиатура (480 dp), ultra-compact GAME scroll (340 dp), отображение ошибки запуска. Android Emulator run #56 — success.
+- [x] Закрыть 3 P2-замечания Code Review: фиксы подтверждены CI run #43 на commit `5a97eab`.
+- [x] Экран подробной статистики с разбивкой по режимам и тестом загрузки агрегатов прошёл CI run #47 на commit `9be1911`.
+- [x] Последующие review fixes: московская смена даты и foreground refresh, независимый скролл истории и подпись процента побед внесены в `7f3b79a`; полный head `afcddc7` прошёл CI run #49.
+- [x] Диагностическая история результата, автопрокрутка к последней попытке, компактная клавиатура, Sharesheet без секрета и истечение старых DAILY-сессий при Home refresh добавлены в `7942b1a`; CI run #51 — success.
+- [x] Code Review fixes в `91be2f0`: DAILY истекает и во время открытой игры, старая попытка блокируется до сохранения; ультракороткий GAME viewport скроллится целиком; ResultScreen показывает ошибку старта новой тренировки. CI run #56 — success.
+- [x] Emulator CI: KVM setup, Android Emulator API 35, connected Compose tests добавлены в workflow; `99af016` прошёл run #56, включая upload artifact.
+- [x] Исправлена совместимость DAILY date conversion с minSdk 26: `ExpirePreviousDailyGameUseCase`, `StartDailyGameUseCase` и `GetTodayDailyGameUseCase` используют `Instant.atZone(...).toLocalDate()` вместо `LocalDate.ofInstant()`. Robolectric API 26 tests покрывают старт DAILY, состояние карточки и истечение старой сессии; CI run #69 на `a57cd85` — success.
+- [x] Перевести расчёты DAILY-даты на локальные системные дату и часовой пояс устройства; `ZoneId.systemDefault()` запрашивается при каждом вызове, MainActivity реагирует на смену даты/времени/часовой зоны и обновляет состояние на местной полуночи. API 26, Мадрид/Токио и изменение часового пояса покрыты тестами; CI run #86 — success.
+- [x] GAME автоматически открывается в landscape, HOME/RESULT/STATISTICS/RULES — в portrait; layout делит экран на левую информационную колонку и правую управляющую. Compact landscape независимо прокручивает левую колонку, сохраняя keypad/submit справа. Compose UI-тесты и unit-тест ориентации подтверждены CI run #86.
+
+- [x] CI workflow публикует HTML/XML отчёты instrumentation tests даже при failure; run #79 подтвердил загрузку диагностического artifact. CI run #86 — success; APK и отчёты загружены.
+
+Критерий завершения: оба режима доступны через UI; действия соответствуют состоянию Domain/Room; Unit-тесты, debug-сборка и автоматические Compose UI tests на Android Emulator проходят. Для полного закрытия Этапа 3 остаётся ручная проверка на физическом устройстве (insets, orientation, реальная плотность/шрифт и Sharesheet).
 
 ## Этап 4. Монетизация и аналитика
 
@@ -99,7 +114,8 @@ PR: [#1 — документация проекта](https://github.com/Jaroslav
 Ветка: `release/1.0.0`, создаётся от проверенной `dev`; PR направляется в `master`.
 - [ ] Выбрать и зафиксировать окончательный applicationId.
 - [ ] Проверить актуальные версии targetSdk и требования магазина.
-- [ ] Подготовить иконку, скриншоты, описание, возрастной рейтинг.
+- [x] Подготовить иконку приложения — готов неоновый artwork, подключены adaptive и round launcher resources и отдельная monochrome vector icon. CI run #64 подтвердил resource build, Unit, Compose UI tests и debug APK artifact upload.
+- [ ] Подготовить скриншоты, описание, возрастной рейтинг.
 - [ ] Подготовить политику конфиденциальности и сведения о рекламных SDK.
 - [ ] Протестировать release-сборку и подпись.
 - [ ] Проверить игру на реальных устройствах, включая офлайн-сценарии.

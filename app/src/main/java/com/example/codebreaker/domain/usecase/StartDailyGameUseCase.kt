@@ -13,11 +13,12 @@ class StartDailyGameUseCase(
     private val gameRepository: GameRepository,
     private val dailyCodeGenerator: DailyCodeGenerator,
     private val clock: Clock = Clock.systemUTC(),
+    private val zoneIdProvider: () -> ZoneId = { ZoneId.systemDefault() },
 ) {
-    /** Starts or resumes today's shared daily game using Europe/Moscow. */
+    /** Starts or resumes today's shared daily game using the device's local date. */
     suspend operator fun invoke(): GameSession {
         val now = clock.instant()
-        val date = LocalDate.ofInstant(now, DAILY_TIME_ZONE)
+        val date = now.atZone(zoneIdProvider()).toLocalDate()
         return invoke(date = date, startedAtEpochMs = now.toEpochMilli())
     }
 
@@ -41,9 +42,5 @@ class StartDailyGameUseCase(
             startedAtEpochMs = startedAtEpochMs,
         )
         return gameRepository.createDailySession(candidate)
-    }
-
-    companion object {
-        val DAILY_TIME_ZONE: ZoneId = ZoneId.of("Europe/Moscow")
     }
 }

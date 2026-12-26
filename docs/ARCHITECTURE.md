@@ -62,6 +62,8 @@ com.example.codebreaker/
 │   ├── statistics/
 │   │   ├── StatisticsScreen.kt
 │   │   └── StatisticsViewModel.kt
+│   ├── rules/
+│   │   └── RulesScreen.kt
 │   ├── settings/
 │   │   ├── SettingsScreen.kt
 │   │   └── SettingsViewModel.kt
@@ -285,7 +287,7 @@ Koin модули:
 
 UseCase-границы: `StartDailyGameUseCase`, `StartTrainingGameUseCase`, `GetActiveGameUseCase`, `ExpirePreviousDailyGameUseCase` и `GetGameStatsUseCase`. Koin-модули разделены на Domain, Database и Repository.
 
-Room schema v1 экспортирована Room Gradle Plugin и зафиксирована в `app/schemas/com.example.codebreaker.data.local.database.AppDatabase/1.json`. Она включает уникальные индексы сессий, composite unique индекс попытки и FK с CASCADE. Room/repository Unit-тесты и debug-сборка прошли GitHub Actions run #36; PR #5 ожидает merge.
+Room schema v1 экспортирована Room Gradle Plugin и зафиксирована в `app/schemas/com.example.codebreaker.data.local.database.AppDatabase/1.json`. Она включает уникальные индексы сессий, composite unique индекс попытки и FK с CASCADE. Room/repository Unit-тесты и debug-сборка прошли PR run #37; merge commit PR #5 и post-merge run #38 на `dev` также завершились success.
 
 
 ## 12. Командование ходом и время
@@ -293,10 +295,70 @@ Room schema v1 экспортирована Room Gradle Plugin и зафикси
 - `SubmitGuessCalculator` — чистая Domain-логика: проверяет guess, рассчитывает быков/коров и новый статус сессии; не зависит от Repository или Room.
 - `SubmitGuessUseCase` — application UseCase: берёт время через внедрённый `Clock` и передаёт `sessionId` и guess в контракт `GameRepository`.
 - `GameRepositoryImpl` в одной транзакции читает сохранённую сессию, вызывает calculator, вставляет Guess, обновляет GameSession и возвращает назначенный Room ID.
-- `StartDailyGameUseCase()` получает instant из Clock и определяет календарную дату через `ZoneId.of("Europe/Moscow")`; перегрузка с явными датой и timestamp оставлена для детерминированных тестов.
+- `StartDailyGameUseCase()` получает instant из Clock и преобразует его в дату через `zoneIdProvider()`; по умолчанию provider вызывает `ZoneId.systemDefault()` при каждом вызове, чтобы учитывать актуальный часовой пояс устройства. Перегрузка с явными датой и timestamp оставлена для детерминированных тестов.
 - `StartTrainingGameUseCase()` также использует Clock, а версия с явным timestamp предназначена для тестов.
 - `CodeBreakerApplication` запускает Koin с объединёнными `databaseModule`, `domainModule` и `repositoryModule`.
 
 ## 13. Принцип реализации
 
 Не создавать весь список файлов авансом. Реализовывать вертикальными небольшими этапами: тестируемый domain → data/persistence → UI → SDK. Каждая feature-ветка должна иметь ограниченный объём и понятные критерии приёмки.
+
+
+## 14. Presentation: первый UI-вертикальный срез
+
+В ветке `feature/gameplay-ui` в PR #6 добавлен первый работающий слой интерфейса:
+
+- `GameViewModel` владеет приватным `MutableStateFlow<GameUiState>` и отдаёт наружу read-only `StateFlow`. UI-state включает текущий маршрут, сессию, историю попыток, частичный ввод, статистику и флаги загрузки/занятости.
+- ViewModel зависит только от UseCase: `StartDailyGameUseCase`, `StartTrainingGameUseCase`, `GetActiveTrainingGameUseCase`, `GetGameHistoryUseCase`, `GetGameStatsUseCase`, `SubmitGuessUseCase`. Прямого обращения presentation к DAO или Repository нет.
+- `GetGameHistoryUseCase` изолирует загрузку истории от инфраструктурного Repository API.
+- `GetTodayDailyGameUseCase` читает сохранённую DAILY-сессию локальной календарной даты устройства по текущему `zoneIdProvider()` и не создаёт новую запись. Provider повторно обращается к `ZoneId.systemDefault()` при каждом вызове; это позволяет учитывать изменение часового пояса. Состояния карточки: доступно, продолжить, выполнено.
+- `HomeScreen` показывает ежедневный режим, тренировку с возможностью продолжить активную сессию и краткую статистику; отдельный переход открывает подробные показатели. MainActivity через repeatOnLifecycle обновляет DAILY state при возврате в RESUMED, в следующую местную полночь и после системных событий изменения даты, времени или часового пояса.
+- При переходе на `GameRoute.GAME` MainActivity запрашивает `SCREEN_ORIENTATION_LANDSCAPE`; для HOME/RESULT/STATISTICS/RULES запрашивается `SCREEN_ORIENTATION_PORTRAIT`. GameScreen в landscape делит область на две колонки: слева — «На главную», режим/заголовок тренировочной сессии, оставшиеся попытки, текущая комбинация и история; справа — сетка цифр 3×4 и кнопка «Проверить код». В обычном landscape история прокручивается независимо; на компактной высоте прокручивается только левая колонка, а клавиатура и кнопка проверки остаются неподвижными.
+- `ResultScreen` показывает секрет только после WON/LOST; незавершённая сессия не раскрывает секрет через результат. Содержимое вертикально прокручивается для landscape/коротких экранов и увеличенного системного шрифта.
+- `StatisticsScreen` показывает общие, DAILY и TRAINING агрегаты: completed games, wins, losses, win rate, average attempts to win и best attempts to win. ViewModel загружает их через `GetGameStatsUseCase`, передавая `GameMode`, без новых DAO-зависимостей в presentation.
+- `CodeBreakerApp` связывает HOME/GAME/RESULT/STATISTICS; системный Back поглощается в активной игровой сессии и не меняет маршрут, пока ViewModel сохраняет ход. `MainActivity` использует Activity-scoped ViewModel.
+- Ввод ограничивает повторные цифры и длину четыре символа; окончательная валидация и переходы статусов остаются в Domain/Data.
+- Экраны используют системные status/navigation insets и вертикальную прокрутку; компактные устройства всё ещё требуют ручной проверки.
+- ViewModel Unit-тесты покрывают блокировку дублирующей цифры, удаление символа и сохранение выигрышного хода.
+
+Это промежуточный UI-срез, а не завершённый этап: отдельный экран подробной статистики, визуальная проверка на эмуляторе/устройстве и итоговый CI acceptance остаются обязательными.
+
+
+Code Review PR #6 выявил три P2 и исправления добавлены в последующий commit: pending game writes нельзя покинуть системной кнопкой Back; экран результата прокручивается; главная карточка DAILY отражает состояние сегодняшней сессии. CI run #41 успешно проверил предыдущий UI commit `06331be`; актуальные исправления и тесты требуют отдельного зелёного CI run.
+
+
+Экран подробной статистики и ViewModel-проверка агрегации по DAILY/TRAINING добавлены после успешного run #43. CI run #44 выявил отсутствие приватных composable HomeScreen (ModeCard и StatsPanel) после добавления кнопки перехода; эти функции восстановлены в commit d24f2e1. Новый CI должен проверить текущий head; ручной UI acceptance ещё не выполнялся.
+
+
+Дополнительная полировка после review commit `5a97eab`: Activity повторно синхронизирует состояние ежедневного задания с Room при возврате в foreground и на границе суток `Europe/Moscow`; история попыток скроллится независимо от ввода; процент побед обозначается как «ДОЛЯ ПОБЕД». ViewModel test покрывает смену московской даты. Эти изменения внесены в commit `7f3b79a`; CI run #49 на полном head `afcddc7` успешно завершил Unit-тесты, debug-сборку и upload APK/schema artifact. Ручная UI-проверка остаётся отдельным критерием приёмки.
+
+
+
+## 15. История результата и адаптация игрового экрана
+
+В code commit `7942b1a` в PR #6 добавлено:
+
+- Общий composable `GuessHistory` для прокручиваемой игровой истории и `GuessHistoryContent` для повторного использования содержимого в родительской прокручиваемой области.
+- На экране GAME `GuessHistory` реагирует на изменение размера списка и прокручивается к последней попытке; слоты, клавиатура и submit-кнопка остаются вне истории.
+- На экране RESULT временная диагностическая кнопка показывает/скрывает все сохранённые попытки, включая номер, введённый код, быков и коров. Это диагностический UI, который можно удалить после завершения тестирования, не меняя Domain или Room.
+- В `GameScreen` используется `BoxWithConstraints`: при высоте менее 520 dp цифровая клавиатура перестраивается в две строки, а слоты, вертикальные интервалы и кнопка проверки уменьшаются. Обычная раскладка остаётся прежней.
+- При победе ResultScreen вызывает Android Sharesheet. `buildResultShareText` формирует только режим и количество попыток; секретный код и пользовательские комбинации в payload не включаются.
+- `ExpirePreviousDailyGameUseCase` вычисляет текущую локальную дату устройства через внедрённый `Clock` и актуальный `zoneIdProvider()`; старые незавершённые DAILY-сессии переводятся в `EXPIRED`. Дата и зона вычисляются заново при каждом вызове.
+
+Для commit `7942b1a` CI run #51 подтвердил Unit-тесты, debug-сборку и upload APK/schema artifact. Ручная проверка compact/landscape, result history toggle, auto-scroll и Android Sharesheet остаётся обязательной перед закрытием UI-этапа.
+
+## 16. Регрессионная проверка UI на Android Emulator
+
+В PR #6 добавлены instrumentation tests в `app/src/androidTest/java/com/example/codebreaker/presentation/GameScreensInstrumentedTest.kt`:
+
+- `resultHistoryCanBeExpandedAndCollapsed` — показывает и скрывает временную диагностическую историю, проверяет комбинацию и bulls/cows.
+- `resultActionsRemainReachableOnShortViewport` — проверяет прокрутку действий ResultScreen при 360×320 dp.
+- `compactGameKeepsDigitKeysAndSubmitActionVisible` — проверяет компактную раскладку GAME при 360×480 dp.
+- `ultraShortGameViewportCanScrollToSubmitAction` — проверяет полный scroll fallback при 360×340 dp.
+- `resultDisplaysTrainingStartError` — проверяет отображение ошибки при неудачном старте новой тренировки.
+
+Workflow `.github/workflows/android-ci.yml` последовательно запускает `:app:testDebugUnitTest`, `:app:assembleDebug` и `:app:connectedDebugAndroidTest`. Эмулятор запускается через `reactivecircus/android-emulator-runner@v2.38.0`, action закреплён по commit SHA `a421e43855164a8197daf9d8d40fe71c6996bb0d`; перед ним Linux runner настраивает KVM. Используется Android Emulator API 35 / Google APIs.
+
+В ViewModel добавлена защита DAILY-сессии при смене даты во время открытой игры: expiry use case возвращает текущую Moscow LocalDate, активная вчерашняя партия закрывается при foreground/midnight refresh, а submit повторно проверяет дату непосредственно перед вызовом repository. Устаревший ход не записывается. ResultScreen получает `errorMessage` из GameUiState и показывает его рядом с действиями. В ultra-compact GAME layout (<400 dp) прокручивается вся колонка, поэтому клавиатура и submit остаются доступны.
+
+CI run #56 на commit `99af016` завершился success: Unit-тесты, debug-сборка, KVM setup, Compose instrumentation tests и upload APK/Room schema artifact прошли. Artifact ID `17904731743`, срок хранения до 2027-01-02. Ручную проверку на физическом Android-устройстве это не заменяет.
